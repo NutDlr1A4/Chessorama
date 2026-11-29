@@ -19,13 +19,13 @@ public class PieceManager : MonoBehaviour
     {
         controls = new InputSystem_Actions();
         controls.Enable();
-        controls.Player.Select.performed += OnMousePress;
-        controls.Player.Select.canceled += OnMouseRelease;
+        //controls.Player.Select.performed += OnMousePress;
+        //controls.Player.Select.canceled += OnMouseRelease;
 
         main_camera = Camera.main;
 
         foreach (Transform piece in pieces.transform) {
-            piece.localPosition = board.SnapToGrid(new Vector2(piece.position.x, piece.position.y));
+           // piece.localPosition = board.SnapToGrid(new Vector2(piece.position.x, piece.position.y));
         }
     }
 
@@ -36,7 +36,7 @@ public class PieceManager : MonoBehaviour
             selected_piece.transform.position = new Vector3(world_pos.x, world_pos.y, 0);
         }
     }
-
+    /*
     private void OnMousePress(InputAction.CallbackContext context) {
         Vector2 mouse_world_pos = main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>());
 
@@ -61,6 +61,7 @@ public class PieceManager : MonoBehaviour
 
         selected_piece = null;
     }
+    */
 }
 
 /*
