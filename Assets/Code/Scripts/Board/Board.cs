@@ -57,14 +57,14 @@ public class Board : MonoBehaviour
 
     public Vector2Int WorldPos2Grid(Vector2 world_pos) {
         Vector2 relative = world_pos - new Vector2(transform.position.x, transform.position.y);
-        return new Vector2Int((int)Mathf.Round(relative.x), -(int)Mathf.Round(relative.y));
+        return new Vector2Int((int)Mathf.Round(relative.x), (int)Mathf.Round(relative.y));
     }
 
     public Vector2 Grid2WorldPos(Vector2Int grid_pos) {
         return new Vector2(transform.position.x, transform.position.y) + grid_pos;
     }
 
-    public Vector2 GetHoveredGridPos() {
+    public Vector2Int GetHoveredGridPos() {
         return WorldPos2Grid(main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>()));
     }
 
@@ -166,49 +166,52 @@ public class Board : MonoBehaviour
 
     private void OnMousePress(InputAction.CallbackContext context)
     {
-        /*
-        Vector2 mouse_world_pos = main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>());
+        if (board_state != BoardState.BUILT) return;
 
-        foreach (Transform piece in pieces.transform)
+        Vector2 mouse_pos = main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>());
+
+        foreach (Transform piece in piece_container)
         {
-            if (piece.gameObject.GetComponent<BoxCollider2D>().OverlapPoint(mouse_world_pos))
+            if (piece.gameObject.GetComponent<BoxCollider2D>().OverlapPoint(mouse_pos))
             {
                 selected_piece = piece.gameObject.GetComponent<Piece>();
-                selected_piece_origin = selected_piece.GetPositionInGrid();
+                selected_piece_origin = WorldPos2Grid(mouse_pos);
                 break;
             }
         }
-        */
     }
 
     private void OnMouseRelease(InputAction.CallbackContext context)
     {
-        /*
+        if (board_state != BoardState.BUILT) return;
+
         if (selected_piece != null)
         {
-            if (board.IsPointInside(selected_piece.transform.position))
+            if (IsPointInside(selected_piece.transform.position))
             {
-                selected_piece.SetPositionInGrid(board.GetMouseHoverGrid());
+                Vector2Int hovered_pos = GetHoveredGridPos();
+                selected_piece.transform.localPosition = new Vector3(hovered_pos.x, hovered_pos.y, 0);
             }
             else
             {
-                selected_piece.SetPositionInGrid(selected_piece_origin);
+                selected_piece.transform.localPosition = selected_piece_origin;
             }
         }
 
         selected_piece = null;
-        */
     }
 
     void Start()
     {
         controls = new InputSystem_Actions();
         controls.Player.Point.Enable();
+        controls.Player.Select.Enable();
         controls.Player.Select.performed += OnMousePress;
         controls.Player.Select.canceled += OnMouseRelease;
 
         main_camera = Camera.main;
         build_time_ms = tile_animation_time_ms + tile_max_animation_delay_ms;
+        piece_time_ms = build_time_ms + piece_animation_time_ms + piece_max_animation_delay_ms;
 
         DestroyBoard();
         UpdateCameraPos();
@@ -233,8 +236,15 @@ public class Board : MonoBehaviour
                 break;
             case BoardState.PLACING_PIECES:
                 board_state = BoardState.BUILT;
+                if (current_time_ms >= piece_time_ms) {
+                    board_state = BoardState.BUILT;
+                }
                 break;
             case BoardState.BUILT:
+                if (selected_piece != null) {
+                    Vector2 mouse_pos = main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>());
+                    selected_piece.transform.position = new Vector3(mouse_pos.x, mouse_pos.y, 0);
+                }
                 break;
             default:
                 break;
