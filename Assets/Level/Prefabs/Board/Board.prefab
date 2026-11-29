@@ -48,6 +48,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Board
   size: {x: 8, y: 8}
+  initial_board_state: 
   board_state: 0
   tile_white_color: {r: 0.9294118, g: 0.83921576, b: 0.6901961, a: 1}
   tile_black_color: {r: 0.72156864, g: 0.5294118, b: 0.38431376, a: 1}
@@ -58,8 +59,13 @@ MonoBehaviour:
   tile_max_animation_delay_ms: 500
   selected_piece: {fileID: 0}
   selected_piece_origin: {x: 0, y: 0}
+  piece_prefab: {fileID: 301750720144432844, guid: 50ef0e3e30d3e4440a23c970cb9c2a85, type: 3}
+  piece_container: {fileID: 6819204751266515058}
+  piece_animation_time_ms: 500
+  piece_min_animation_delay_ms: 0
+  piece_max_animation_delay_ms: 500
   pre_build_delay_ms: 0
-  pre_piece_delay_ms: 500
+  pre_piece_delay_ms: 0
 --- !u!1 &2689528570159849821
 GameObject:
   m_ObjectHideFlags: 0

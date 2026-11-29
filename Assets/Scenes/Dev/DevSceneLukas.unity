@@ -171,6 +171,10 @@ PrefabInstance:
       propertyPath: tile_white_color.r
       value: 0.9294118
       objectReference: {fileID: 0}
+    - target: {fileID: 7731565935276748535, guid: 5c41157a7c6eb2645a062ae3a42100d2, type: 3}
+      propertyPath: initial_board_state
+      value: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+      objectReference: {fileID: 0}
     - target: {fileID: 9012980875011359728, guid: 5c41157a7c6eb2645a062ae3a42100d2, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

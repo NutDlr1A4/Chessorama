@@ -9,66 +9,116 @@ public enum PieceType {
     KING
 };
 
+public enum PieceColor {
+    WHITE,
+    BLACK
+}
+
 public class Piece : MonoBehaviour
 {
-    [SerializeField] private PieceType type = PieceType.PAWN;
+    [SerializeField] private PieceType type;
+    [SerializeField] private PieceColor color;
+
     [SerializeField] private bool is_selected = false;
 
-    [Header("White sprites")]  
-    [SerializeField] private Sprite sprite_pawn_1;
-    [SerializeField] private Sprite sprite_rook_1;
-    [SerializeField] private Sprite sprite_knight_1;
-    [SerializeField] private Sprite sprite_bishop_1;
-    [SerializeField] private Sprite sprite_queen_1;
-    [SerializeField] private Sprite sprite_king_1;
+    [SerializeField] private Texture2D sprite_sheet;
 
-    public void SetPositionInGrid(Vector2 grid_pos) {
-        transform.localPosition = grid_pos;
+    private float _total_animation_time_ms;
+
+    private float animation_time = 0.0f;
+    private bool animation_done = false;
+
+    private bool parameters_initialized = false;
+
+    private SpriteRenderer sprite_renderer;
+
+    public void Initialize(PieceType type, PieceColor color, float animation_time_ms) {
+        sprite_renderer = GetComponent<SpriteRenderer>();
+        SetPiece(type, color);
+
+        _total_animation_time_ms = animation_time_ms;
+        parameters_initialized = true;
     }
 
-    public Vector2 GetPositionInGrid() {
-        return new Vector2(transform.localPosition.x, transform.localPosition.y);
-    }
-
-    public void SetPieceType(PieceType piece_type) {
-        SpriteRenderer sprite_renderer = GetComponent<SpriteRenderer>();
+    public void SetPiece(PieceType piece_type, PieceColor piece_color) {
+        Vector2Int sheet_grid = new();
 
         switch (piece_type) {
             case PieceType.PAWN:
-                sprite_renderer.sprite = sprite_pawn_1;
+                sheet_grid.x = 0;
                 break;
             case PieceType.ROOK:
-                sprite_renderer.sprite = sprite_rook_1;
+                sheet_grid.x = 1;
                 break;
             case PieceType.KNIGHT:
-                sprite_renderer.sprite = sprite_knight_1;
+                sheet_grid.x = 2;
                 break;
             case PieceType.BISHOP:
-                sprite_renderer.sprite = sprite_bishop_1;
+                sheet_grid.x = 3;
                 break;
             case PieceType.QUEEN:
-                sprite_renderer.sprite = sprite_queen_1;
+                sheet_grid.x = 4;
                 break;
             case PieceType.KING:
-                sprite_renderer.sprite = sprite_king_1;
+                sheet_grid.x = 5;
                 break;
             default:
+                sheet_grid.x = 0;
                 break;
         }
 
+        switch(piece_color) {
+            case PieceColor.WHITE:
+                sheet_grid.y = 1;
+                break;
+            case PieceColor.BLACK:
+                sheet_grid.y = 0;
+                break;
+            default:
+                sheet_grid.y = 1;
+                break;
+        }
+
+        Rect sprite_rect = new(sheet_grid.x * 32, sheet_grid.y * 32, 32, 32);
+        sprite_renderer.sprite = Sprite.Create(sprite_sheet, sprite_rect, new Vector2(0.5f, 0.5f), 32f);
+
         type = piece_type;
+        color = piece_color;
     }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        SetPieceType(type);
+        Color color = sprite_renderer.color;
+        color.a = 0.0f;
+        sprite_renderer.color = color;
     }
 
     // Update is called once per frame
     void Update()
     {
+        if (animation_done || !parameters_initialized) return;
 
+        animation_time += Time.deltaTime * 1000.0f;
+
+        float scaled_time = (animation_time) / _total_animation_time_ms;
+
+        Color color = sprite_renderer.color;
+
+        if (scaled_time >= 1)
+        {
+            color.a = Mathf.Lerp(0.0f, 1.0f, scaled_time);
+            sprite_renderer.color = color;
+            transform.localScale = new Vector3(1, 1, 1);
+
+            animation_done = true;
+            return;
+        }
+
+        color.a = Mathf.Lerp(0.0f, 1.0f, EasingFunctions.EaseOutExpo(scaled_time));
+        sprite_renderer.color = color;
+
+        transform.localScale = new Vector3(1, 1, 1) * ( 2.0f - EasingFunctions.EaseOutBounce(scaled_time));
     }
 }
 

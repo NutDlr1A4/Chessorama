@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Runtime.CompilerServices;
 using Unity.Mathematics;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -15,6 +17,8 @@ public class Board : MonoBehaviour
 {
     [SerializeField] private Vector2Int size;
     private Vector2Int min_size = Vector2Int.zero;
+
+    [SerializeField] private string initial_board_state;
 
     [SerializeField] private BoardState board_state = BoardState.NOT_BUILT;
 
@@ -32,6 +36,13 @@ public class Board : MonoBehaviour
     [Header("Pieces")]
     [SerializeField] private Piece selected_piece;
     [SerializeField] private Vector2 selected_piece_origin;
+
+    [SerializeField] private GameObject piece_prefab;
+    [SerializeField] private Transform piece_container;
+
+    [SerializeField] private float piece_animation_time_ms;
+    [SerializeField] private float piece_min_animation_delay_ms;
+    [SerializeField] private float piece_max_animation_delay_ms;
 
     [Header("Board Building Timings")]
     [SerializeField] private float pre_build_delay_ms; // Time between instantiation and building board
@@ -62,35 +73,79 @@ public class Board : MonoBehaviour
         return grid_pos.x >= 0 && grid_pos.x < size.x && grid_pos.y >= 0 && grid_pos.y < size.y;
     }
 
+    private void DestroyPieces() {
+        while (piece_container.childCount > 0) {
+            DestroyImmediate(piece_container.GetChild(0).gameObject);
+        }
+    }
+
+    private IEnumerator DelayedPieceSpawn(PiecePositionInfo piece_info, float spawn_delay_ms) {
+        yield return new WaitForSeconds(spawn_delay_ms / 1000.0f);
+
+        GameObject piece_obj = Instantiate(piece_prefab, piece_container);
+        piece_obj.transform.localPosition = new Vector3(piece_info.grid_pos.x, piece_info.grid_pos.y, 0);
+        piece_obj.GetComponent<Piece>().Initialize(piece_info.type, piece_info.color, piece_animation_time_ms);
+    }
+
+    private void PlacePieceAt(PiecePositionInfo piece_info, float delay_ms=0.0f) {
+        StartCoroutine(DelayedPieceSpawn(piece_info, delay_ms));
+    }
+
+    private void PlacePieces(string fen_string) {
+        FEN_Extended fen = new(fen_string);
+
+        foreach (PiecePositionInfo piece_info in fen.Piece_info) {
+            float delay = UnityEngine.Random.Range(piece_min_animation_delay_ms, piece_max_animation_delay_ms);
+            PlacePieceAt(piece_info, delay);
+        }
+    }
+
     private void DestroyBoard() {
+        DestroyPieces();
         while (tile_container.childCount > 0) {
             DestroyImmediate(tile_container.GetChild(0).gameObject);
         }
     }
 
-    private void PlaceTileAt(Vector2Int grid_pos) {
+    private IEnumerator DelayedTileSpawn(Vector2Int grid_pos, float spawn_delay_ms) {
+        yield return new WaitForSeconds(spawn_delay_ms / 1000.0f);
+
         GameObject tile_obj = Instantiate(tile_prefab, tile_container);
         tile_obj.transform.localPosition = new Vector3(grid_pos.x, grid_pos.y, 0);
 
         SpriteRenderer sprite = tile_obj.GetComponent<SpriteRenderer>();
-        if ((grid_pos.x + grid_pos.y) % 2 == 0) {
+        if ((grid_pos.x + grid_pos.y) % 2 == 0)
+        {
             sprite.color = tile_white_color;
         }
-        else {
+        else
+        {
             sprite.color = tile_black_color;
         }
 
-        tile_obj.GetComponent<Tile>().InitializeParameters(tile_animation_time_ms, UnityEngine.Random.Range(tile_min_animation_delay_ms, tile_max_animation_delay_ms));
+        tile_obj.GetComponent<Tile>().Initialize(tile_animation_time_ms);
+    }
+
+    private void PlaceTileAt(Vector2Int grid_pos, float spawn_delay_ms=0.0f) {
+        StartCoroutine(DelayedTileSpawn(grid_pos, spawn_delay_ms));
+    }
+
+    private void BuildBoard() {
+        for (int rank = 0; rank < size.y; rank++)
+        {
+            for (int file = 0; file < size.x; file++)
+            {
+                float delay = UnityEngine.Random.Range(tile_min_animation_delay_ms, tile_max_animation_delay_ms);
+                PlaceTileAt(new Vector2Int(file, rank), delay);
+            }
+        }
     }
 
     private void RebuildBoard() {
         DestroyBoard();
 
-        for (int rank = 0; rank < size.y; rank++) {
-            for (int file = 0; file < size.x; file++) {
-                PlaceTileAt(new Vector2Int(file, rank));
-            }
-        }
+        BuildBoard();
+        PlacePieces(initial_board_state);
     }
 
     private void UpdateCameraPos() {
@@ -145,7 +200,6 @@ public class Board : MonoBehaviour
         */
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         controls = new InputSystem_Actions();
@@ -160,7 +214,6 @@ public class Board : MonoBehaviour
         UpdateCameraPos();
     }
 
-    // Update is called once per frame
     void Update()
     {
         current_time_ms += Time.deltaTime * 1000.0f;
@@ -169,12 +222,13 @@ public class Board : MonoBehaviour
             case BoardState.NOT_BUILT:
                 if (current_time_ms >= pre_build_delay_ms) {
                     board_state = BoardState.BUILDING_BOARD;
-                    RebuildBoard();
+                    BuildBoard();
                 }
                 break;
             case BoardState.BUILDING_BOARD:
                 if (current_time_ms >= build_time_ms) {
                     board_state = BoardState.PLACING_PIECES;
+                    PlacePieces(initial_board_state);
                 }
                 break;
             case BoardState.PLACING_PIECES:

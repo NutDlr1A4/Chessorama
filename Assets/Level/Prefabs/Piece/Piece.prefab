@@ -151,10 +151,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7ae834b759d6fc4eb5af372223e9601, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Piece
+  type: 0
   is_selected: 0
-  sprite_pawn_1: {fileID: 8782653928033206789, guid: 6b92a0ff299defe409564b09445792cc, type: 3}
-  sprite_rook_1: {fileID: -7157906029320754659, guid: 6b92a0ff299defe409564b09445792cc, type: 3}
-  sprite_knight_1: {fileID: -3641560187220491138, guid: 6b92a0ff299defe409564b09445792cc, type: 3}
-  sprite_bishop_1: {fileID: -5152696432998213663, guid: 6b92a0ff299defe409564b09445792cc, type: 3}
-  sprite_queen_1: {fileID: -3885079035991268358, guid: 6b92a0ff299defe409564b09445792cc, type: 3}
-  sprite_king_1: {fileID: -700106361892585883, guid: 6b92a0ff299defe409564b09445792cc, type: 3}
+  sprite_sheet: {fileID: 2800000, guid: 17296877b0b2bfe409ad1a4e365216c5, type: 3}
