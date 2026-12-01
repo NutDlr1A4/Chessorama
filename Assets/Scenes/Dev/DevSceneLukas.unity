@@ -279,7 +279,7 @@ PrefabInstance:
     - target: {fileID: 7731565935276748535, guid: 5c41157a7c6eb2645a062ae3a42100d2, type: 3}
       propertyPath: initial_state_json
       value: 
-      objectReference: {fileID: 4900000, guid: 7781f97d9583b3d468140763e772f7d8, type: 3}
+      objectReference: {fileID: 4900000, guid: f1eec48f03e103e4cb731342b773db23, type: 3}
     - target: {fileID: 7731565935276748535, guid: 5c41157a7c6eb2645a062ae3a42100d2, type: 3}
       propertyPath: pre_piece_delay_ms
       value: 0
@@ -327,6 +327,10 @@ PrefabInstance:
     - target: {fileID: 7731565935276748535, guid: 5c41157a7c6eb2645a062ae3a42100d2, type: 3}
       propertyPath: piece_max_animation_delay_ms
       value: 500
+      objectReference: {fileID: 0}
+    - target: {fileID: 7731565935276748535, guid: 5c41157a7c6eb2645a062ae3a42100d2, type: 3}
+      propertyPath: piece_min_animation_delay_ms
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9012980875011359728, guid: 5c41157a7c6eb2645a062ae3a42100d2, type: 3}
       propertyPath: m_LocalPosition.x
