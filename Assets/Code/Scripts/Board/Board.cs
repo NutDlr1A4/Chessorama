@@ -1,10 +1,7 @@
 using System.Collections;
-using System.Runtime.CompilerServices;
-using Unity.Mathematics;
-using UnityEditor;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
+using Newtonsoft.Json.Linq;
 
 enum BoardState {
     NOT_BUILT,
@@ -15,42 +12,29 @@ enum BoardState {
 
 public class Board : MonoBehaviour
 {
-    [SerializeField] private Vector2Int size;
-    private Vector2Int min_size = Vector2Int.zero;
-
-    [SerializeField] private string initial_board_state;
-
     [SerializeField] private BoardState board_state = BoardState.NOT_BUILT;
+    [SerializeField] private TextAsset initial_state_json;
+
+    [Header("Chunks")]
+    [SerializeField] private GameObject chunk_prefab;
+    [SerializeField] private Transform chunk_container;
 
     [Header("Tiles")]
     [SerializeField] private Color tile_white_color;
     [SerializeField] private Color tile_black_color;
 
     [SerializeField] private GameObject tile_prefab;
-    [SerializeField] private Transform tile_container;
 
     [SerializeField] private float tile_animation_time_ms;
     [SerializeField] private float tile_min_animation_delay_ms;
     [SerializeField] private float tile_max_animation_delay_ms;
 
     [Header("Pieces")]
-    [SerializeField] private Piece selected_piece;
-    [SerializeField] private Vector2 selected_piece_origin;
-
     [SerializeField] private GameObject piece_prefab;
-    [SerializeField] private Transform piece_container;
 
     [SerializeField] private float piece_animation_time_ms;
     [SerializeField] private float piece_min_animation_delay_ms;
     [SerializeField] private float piece_max_animation_delay_ms;
-
-    [Header("Board Building Timings")]
-    [SerializeField] private float pre_build_delay_ms; // Time between instantiation and building board
-    [SerializeField] private float pre_piece_delay_ms; // Time between board build finished and piece placing
-
-    private float current_time_ms = 0.0f;
-    private float build_time_ms; // Time used to build board
-    private float piece_time_ms; // Time used to place pieces
 
     private InputSystem_Actions controls;
     private Camera main_camera;
@@ -68,102 +52,116 @@ public class Board : MonoBehaviour
         return WorldPos2Grid(main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>()));
     }
 
-    public bool IsPointInside(Vector2 point) {
-        Vector2 grid_pos = WorldPos2Grid(point);
-        return grid_pos.x >= 0 && grid_pos.x < size.x && grid_pos.y >= 0 && grid_pos.y < size.y;
-    }
-
-    private void DestroyPieces() {
-        while (piece_container.childCount > 0) {
-            DestroyImmediate(piece_container.GetChild(0).gameObject);
-        }
-    }
-
-    private IEnumerator DelayedPieceSpawn(PiecePositionInfo piece_info, float spawn_delay_ms) {
-        yield return new WaitForSeconds(spawn_delay_ms / 1000.0f);
-
-        GameObject piece_obj = Instantiate(piece_prefab, piece_container);
-        piece_obj.transform.localPosition = new Vector3(piece_info.grid_pos.x, piece_info.grid_pos.y, 0);
-        piece_obj.GetComponent<Piece>().Initialize(piece_info.type, piece_info.color, piece_animation_time_ms);
-    }
-
-    private void PlacePieceAt(PiecePositionInfo piece_info, float delay_ms=0.0f) {
-        StartCoroutine(DelayedPieceSpawn(piece_info, delay_ms));
-    }
-
-    private void PlacePieces(string fen_string) {
-        FEN_Extended fen = new(fen_string);
-
-        foreach (PiecePositionInfo piece_info in fen.Piece_info) {
-            float delay = UnityEngine.Random.Range(piece_min_animation_delay_ms, piece_max_animation_delay_ms);
-            PlacePieceAt(piece_info, delay);
-        }
-    }
-
     private void DestroyBoard() {
-        DestroyPieces();
-        while (tile_container.childCount > 0) {
-            DestroyImmediate(tile_container.GetChild(0).gameObject);
+        while (chunk_container.childCount > 0) {
+            DestroyImmediate(chunk_container.GetChild(0).gameObject);
         }
     }
 
-    private IEnumerator DelayedTileSpawn(Vector2Int grid_pos, float spawn_delay_ms) {
-        yield return new WaitForSeconds(spawn_delay_ms / 1000.0f);
+    private void InitializePieceFromData(Piece piece, JToken data) {
+        char type_char = ((string)data["type"])[0];
+
+        PieceColor color = char.IsUpper(type_char) ? PieceColor.WHITE : PieceColor.BLACK;
+
+        PieceType type = PieceType.PAWN;
+        switch (char.ToLower(type_char)) {
+            case 'p':
+                type = PieceType.PAWN;
+                break;
+            case 'r':
+                type = PieceType.ROOK;
+                break;
+            case 'n':
+                type = PieceType.KNIGHT;
+                break;
+            case 'b':
+                type = PieceType.BISHOP;
+                break;
+            case 'q':
+                type = PieceType.QUEEN;
+                break;
+            case 'k':
+                type = PieceType.KING;
+                break;
+            default:
+                break;
+        }
+
+        piece.Initialize(
+            type,
+            color,
+            piece_animation_time_ms,
+            Random.Range(piece_min_animation_delay_ms, piece_max_animation_delay_ms)
+        );
+    }
+
+    private void BuildTile(JToken tile_data, Transform tile_container) {
+        int type = (int)tile_data["tile"]["type"];
+        if (type == 0) return;
+
+        Vector2Int grid_pos = new((int)tile_data["grid"] % 8, (int)tile_data["grid"] / 8);
 
         GameObject tile_obj = Instantiate(tile_prefab, tile_container);
+        Tile tile_component = tile_obj.GetComponent<Tile>();
+        tile_obj.SetActive(false);
+
         tile_obj.transform.localPosition = new Vector3(grid_pos.x, grid_pos.y, 0);
 
         SpriteRenderer sprite = tile_obj.GetComponent<SpriteRenderer>();
-        if ((grid_pos.x + grid_pos.y) % 2 == 0)
-        {
+        if ((grid_pos.x + grid_pos.y) % 2 == 0) {
             sprite.color = tile_white_color;
         }
-        else
-        {
+        else {
             sprite.color = tile_black_color;
         }
 
-        tile_obj.GetComponent<Tile>().Initialize(tile_animation_time_ms);
+        JToken piece_data = tile_data["piece"]?.Value<JToken>();
+        Piece piece_component = null;
+        if (piece_data != null) {
+            GameObject piece_obj = Instantiate(piece_prefab, tile_obj.transform);
+            piece_component = piece_obj.GetComponent<Piece>();
+            piece_obj.SetActive(false);
+
+            InitializePieceFromData(piece_component, piece_data);
+        }
+
+        tile_component.Initialize(
+            tile_animation_time_ms,
+            Random.Range(tile_min_animation_delay_ms, tile_max_animation_delay_ms),
+            piece_component
+        );
+
+        tile_obj.SetActive(true);
     }
 
-    private void PlaceTileAt(Vector2Int grid_pos, float spawn_delay_ms=0.0f) {
-        StartCoroutine(DelayedTileSpawn(grid_pos, spawn_delay_ms));
-    }
+    private void BuildChunk(JToken chunk_data) {
+        Vector2Int chunk_coord = new((int)chunk_data["chunk"]["x"], (int)chunk_data["chunk"]["y"]);
+        Debug.Log("Building chunk at " + chunk_coord);
 
-    private void BuildBoard() {
-        for (int rank = 0; rank < size.y; rank++)
-        {
-            for (int file = 0; file < size.x; file++)
-            {
-                float delay = UnityEngine.Random.Range(tile_min_animation_delay_ms, tile_max_animation_delay_ms);
-                PlaceTileAt(new Vector2Int(file, rank), delay);
-            }
+        GameObject chunk = Instantiate(chunk_prefab, chunk_container);
+        chunk.transform.localPosition = new Vector3(
+            chunk_coord.x * 8,
+            chunk_coord.y * 8,
+            0
+        );
+        chunk.name = "Chunk" + chunk_coord;
+
+        JArray tile_array = (JArray)chunk_data["data"];
+        foreach (JToken tile_data in tile_array) {
+            BuildTile(tile_data, chunk.transform.Find("Tiles"));
         }
     }
 
-    private void RebuildBoard() {
-        DestroyBoard();
+    private void BuildBoard() {
+        JObject data = JObject.Parse(initial_state_json.text);
 
-        BuildBoard();
-        PlacePieces(initial_board_state);
+        JArray chunks = (JArray)data["chunk_data"];
+        foreach (JToken chunk in chunks) {
+            BuildChunk(chunk);
+        }
     }
 
-    private void UpdateCameraPos() {
-        main_camera.transform.position = new Vector3(
-            transform.position.x + size.x / 2 - 0.5f,
-            transform.position.y + size.y / 2 - 0.5f,
-            -10
-        );
-    }
-
-    // Makes sure the size is valid
-    private void OnValidate() {
-        size = new Vector2Int(
-            math.max(min_size.x, size.x),
-            math.max(min_size.y, size.y)
-        );
-    }
-
+    /*
     private void OnMousePress(InputAction.CallbackContext context)
     {
         if (board_state != BoardState.BUILT) return;
@@ -200,54 +198,24 @@ public class Board : MonoBehaviour
 
         selected_piece = null;
     }
+    */
 
     void Start()
     {
         controls = new InputSystem_Actions();
         controls.Player.Point.Enable();
         controls.Player.Select.Enable();
-        controls.Player.Select.performed += OnMousePress;
-        controls.Player.Select.canceled += OnMouseRelease;
+        //controls.Player.Select.performed += OnMousePress;
+        //controls.Player.Select.canceled += OnMouseRelease;
 
         main_camera = Camera.main;
-        build_time_ms = tile_animation_time_ms + tile_max_animation_delay_ms;
-        piece_time_ms = build_time_ms + piece_animation_time_ms + piece_max_animation_delay_ms;
 
         DestroyBoard();
-        UpdateCameraPos();
+        BuildBoard();
     }
 
     void Update()
     {
-        current_time_ms += Time.deltaTime * 1000.0f;
-
-        switch(board_state) {
-            case BoardState.NOT_BUILT:
-                if (current_time_ms >= pre_build_delay_ms) {
-                    board_state = BoardState.BUILDING_BOARD;
-                    BuildBoard();
-                }
-                break;
-            case BoardState.BUILDING_BOARD:
-                if (current_time_ms >= build_time_ms) {
-                    board_state = BoardState.PLACING_PIECES;
-                    PlacePieces(initial_board_state);
-                }
-                break;
-            case BoardState.PLACING_PIECES:
-                board_state = BoardState.BUILT;
-                if (current_time_ms >= piece_time_ms) {
-                    board_state = BoardState.BUILT;
-                }
-                break;
-            case BoardState.BUILT:
-                if (selected_piece != null) {
-                    Vector2 mouse_pos = main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>());
-                    selected_piece.transform.position = new Vector3(mouse_pos.x, mouse_pos.y, 0);
-                }
-                break;
-            default:
-                break;
-        }
+        
     }
 }

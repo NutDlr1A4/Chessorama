@@ -23,21 +23,21 @@ public class Piece : MonoBehaviour
 
     [SerializeField] private Texture2D sprite_sheet;
 
-    private float _total_animation_time_ms;
+    private float spawn_animation_time_ms;
+    private float spawn_delay_time_ms;
 
     private float animation_time = 0.0f;
     private bool animation_done = false;
 
-    private bool parameters_initialized = false;
-
     private SpriteRenderer sprite_renderer;
 
-    public void Initialize(PieceType type, PieceColor color, float animation_time_ms) {
+    public void Initialize(PieceType type, PieceColor color, float spawn_animation_time_ms, float spawn_delay_time_ms) {
         sprite_renderer = GetComponent<SpriteRenderer>();
+
         SetPiece(type, color);
 
-        _total_animation_time_ms = animation_time_ms;
-        parameters_initialized = true;
+        this.spawn_animation_time_ms = spawn_animation_time_ms;
+        this.spawn_delay_time_ms = spawn_delay_time_ms;
     }
 
     public void SetPiece(PieceType piece_type, PieceColor piece_color) {
@@ -86,73 +86,15 @@ public class Piece : MonoBehaviour
         color = piece_color;
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private void OnEnable()
     {
+        sprite_renderer = GetComponent<SpriteRenderer>();
+
         Color color = sprite_renderer.color;
         color.a = 0.0f;
         sprite_renderer.color = color;
     }
 
-    // Update is called once per frame
-    void Update()
-    {
-        if (animation_done || !parameters_initialized) return;
-
-        animation_time += Time.deltaTime * 1000.0f;
-
-        float scaled_time = (animation_time) / _total_animation_time_ms;
-
-        Color color = sprite_renderer.color;
-
-        if (scaled_time >= 1)
-        {
-            color.a = Mathf.Lerp(0.0f, 1.0f, scaled_time);
-            sprite_renderer.color = color;
-            transform.localScale = new Vector3(1, 1, 1);
-
-            animation_done = true;
-            return;
-        }
-
-        color.a = Mathf.Lerp(0.0f, 1.0f, EasingFunctions.EaseOutExpo(scaled_time));
-        sprite_renderer.color = color;
-
-        transform.localScale = new Vector3(1, 1, 1) * ( 2.0f - EasingFunctions.EaseOutBounce(scaled_time));
-    }
-}
-
-/*
-using System;
-using System.Linq;
-using UnityEngine;
-using UnityEngine.InputSystem;
-
-public class Piece : MonoBehaviour
-{
-    [SerializeField] private PieceManager manager;
-
-    private InputSystem_Actions controls;
-
-    private Camera main_camera;
-    private BoxCollider2D box_collider;
-
-    [SerializeField] private bool is_selected = false;
-
-    void Awake() {
-        controls = new InputSystem_Actions();
-        controls.Enable();
-        controls.Player.Select.performed += OnClick;
-
-        box_collider = GetComponent<BoxCollider2D>();
-        main_camera = Camera.main;
-    }
-
-    public void SetBoardPosition(Vector2 board_pos) {
-        gameObject.transform.localPosition = new Vector3(Mathf.Round(board_pos.x), Mathf.Round(board_pos.y), 0);
-    }
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         
@@ -161,18 +103,25 @@ public class Piece : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (animation_done) return;
 
-    }
+        animation_time += Time.deltaTime * 1000.0f;
 
-    private void OnClick(InputAction.CallbackContext context)
-    {
-        Vector2 mouse_pos = controls.Player.Point.ReadValue<Vector2>();
-        bool mouse_inside = box_collider.OverlapPoint(main_camera.ScreenToWorldPoint(mouse_pos));
+        if (animation_time < spawn_delay_time_ms) return;
 
-        if (mouse_inside) {
-            manager.SetSelectedPiece(this);
+        float scaled_time = (animation_time - spawn_delay_time_ms) / spawn_animation_time_ms;
+
+        Color color = sprite_renderer.color;
+
+        if (scaled_time >= 1)
+        {
+            scaled_time = 1;
+            animation_done = true;
         }
+
+        color.a = Mathf.Lerp(0.0f, 1.0f, EasingFunctions.EaseOutExpo(scaled_time));
+        sprite_renderer.color = color;
+
+        transform.localScale = new Vector3(1, 1, 1) * (2.0f - EasingFunctions.EaseOutBounce(scaled_time));
     }
 }
-
-*/

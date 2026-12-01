@@ -2,52 +2,53 @@ using UnityEngine;
 
 public class Tile : MonoBehaviour
 {
-    private float _total_animation_time_ms;
+    [SerializeField] private Piece piece;
+
+    private float spawn_animation_time_ms;
+    private float spawn_delay_time_ms;
 
     private float animation_time = 0.0f;
     private bool animation_done = false;
 
-    private bool parameters_initialized = false;
-
     private SpriteRenderer sprite_render;
 
-    public void Initialize(float animation_time_ms) {
-        sprite_render = GetComponent<SpriteRenderer>();
-
-        _total_animation_time_ms = animation_time_ms;
-        parameters_initialized = true;
+    public void Initialize(float spawn_animation_time_ms, float spawn_delay_time_ms, Piece piece) {
+        this.spawn_animation_time_ms = spawn_animation_time_ms;
+        this.spawn_delay_time_ms = spawn_delay_time_ms;
+        this.piece = piece;
     }
 
-    public bool TilePlaced() {
-        return animation_done;
-    }
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
+        
+    }
+
+    private void OnEnable() {
+        sprite_render = GetComponent<SpriteRenderer>();
+
         Color color = sprite_render.color;
         color.a = 0.0f;
         sprite_render.color = color;
+
+        animation_time = 0.0f;
     }
 
-    // Update is called once per frame
     void Update() {
-        if (animation_done || !parameters_initialized) return;
+        if (animation_done) return;
 
         animation_time += Time.deltaTime * 1000.0f;
 
-        float scaled_time = (animation_time) / _total_animation_time_ms;
+        if (animation_time < spawn_delay_time_ms) return;
+
+        float scaled_time = (animation_time - spawn_delay_time_ms) / spawn_animation_time_ms;
 
         Color color = sprite_render.color;
 
         if (scaled_time >= 1)
         {
-            color.a = Mathf.Lerp(0.0f, 1.0f, scaled_time);
-            sprite_render.color = color;
-            transform.localScale = new Vector3(1, 1, 1);
-
+            scaled_time = 1;
             animation_done = true;
-            return;
+            if (piece != null) piece.gameObject.SetActive(true);
         }
 
         color.a = Mathf.Lerp(0.0f, 1.0f, EasingFunctions.EaseOutExpo(scaled_time));

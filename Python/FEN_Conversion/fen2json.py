@@ -1,6 +1,8 @@
 import sys
 import json
 
+VERSION = "1.0.1"
+
 def ParsePieces(piece_placement_string: str) -> list[dict]:
     pieces = []
     ranks = piece_placement_string.split('/')
@@ -60,12 +62,18 @@ def ParseFEN(fen_string: str) -> dict:
     return fen_info
 
 def CreateDictionary(fen_dict: dict) -> dict:
-    dictionary = { "castling": fen_dict["castling"] }
+    dictionary = {
+        "version": VERSION,
+        "castling": fen_dict["castling"]
+    }
 
     # En passant
     if fen_dict["en_passant_grid"] is not None:
         dictionary["en_passant_grid"] = {
-            "chunk": "0,0",
+            "chunk": {
+                "x": 0,
+                "y": 0
+            },
             "grid": fen_dict["en_passant_grid"]
         },
     else:
@@ -74,7 +82,10 @@ def CreateDictionary(fen_dict: dict) -> dict:
     # Chunk Data
     dictionary["chunk_data"] = [
         {
-            "chunk": "0,0",
+            "chunk": {
+                "x": 0,
+                "y": 0
+            },
             "data": []
         }
     ]
