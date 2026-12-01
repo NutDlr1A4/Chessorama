@@ -96,6 +96,8 @@ public class Board : MonoBehaviour
     }
 
     private void BuildTile(JToken tile_data, Transform tile_container) {
+        if (tile_data["tile"]?.Value<JToken>() == null) return;
+
         int type = (int)tile_data["tile"]["type"];
         if (type == 0) return;
 
