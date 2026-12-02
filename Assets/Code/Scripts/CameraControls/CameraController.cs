@@ -14,16 +14,23 @@ public class CameraController : MonoBehaviour
     [SerializeField] private float zoom_speed;
     [SerializeField] private float min_zoom;
     [SerializeField] private float max_zoom;
+    [SerializeField] private float far_away_limit;
 
     private Vector2 current_vel;
     private Vector2 desired_vel;
 
-    private bool is_dragging;
+    private bool is_far_away = false;
+
+    private bool is_dragging = false;
     private Vector2 drag_start_pos;
 
     private InputSystem_Actions controls;
     
     private Camera cam;
+
+    public bool IsFarAway() {
+        return is_far_away;
+    }
 
     private Vector2 MouseWorldPoint() {
         return cam.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>());
@@ -66,6 +73,8 @@ public class CameraController : MonoBehaviour
         Vector2 mouse_after_zoom = MouseWorldPoint();
 
         transform.position += (Vector3)mouse_before_zoom - (Vector3)mouse_after_zoom;
+
+        is_far_away = cam.orthographicSize >= far_away_limit;
     }
 
     void HandleMouseDrag() {

@@ -2,17 +2,10 @@ using System.Collections;
 using UnityEngine;
 
 using Newtonsoft.Json.Linq;
-
-enum BoardState {
-    NOT_BUILT,
-    BUILDING_BOARD,
-    PLACING_PIECES,
-    BUILT
-}
+using UnityEngine.InputSystem;
 
 public class Board : MonoBehaviour
 {
-    [SerializeField] private BoardState board_state = BoardState.NOT_BUILT;
     [SerializeField] private TextAsset initial_state_json;
 
     [Header("Chunks")]
@@ -39,18 +32,43 @@ public class Board : MonoBehaviour
     private InputSystem_Actions controls;
     private Camera main_camera;
 
-    public Vector2Int WorldPos2Grid(Vector2 world_pos) {
+    public Vector2Int WorldPos2ChunkGrid(Vector2 world_pos) {
+        Vector2 relative = world_pos - new Vector2(transform.position.x, transform.position.y);
+        return new Vector2Int((int)Mathf.Floor((relative.x + 0.5f) / 8.0f), (int)Mathf.Floor((relative.y + 0.5f) / 8.0f));
+    }
+
+    public Vector2Int WorldPos2TileGrid(Vector2 world_pos) {
         Vector2 relative = world_pos - new Vector2(transform.position.x, transform.position.y);
         return new Vector2Int((int)Mathf.Round(relative.x), (int)Mathf.Round(relative.y));
     }
 
-    public Vector2 Grid2WorldPos(Vector2Int grid_pos) {
+    public Vector2 ChunkGrid2WorldPos(Vector2Int grid_pos){
+        return new Vector2(transform.position.x, transform.position.y) + 8 * grid_pos;
+    }
+
+    public Vector2 TileGrid2WorldPos(Vector2Int grid_pos) {
         return new Vector2(transform.position.x, transform.position.y) + grid_pos;
     }
 
-    public Vector2Int GetHoveredGridPos() {
-        return WorldPos2Grid(main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>()));
+    public Vector2Int GetHoveredChunkGrid() {
+        return WorldPos2ChunkGrid(main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>()));
     }
+
+    public Vector2Int GetHoveredTileGrid() {
+        return WorldPos2TileGrid(main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>()));
+    }
+
+#nullable enable
+    public Chunk? ChunkAt(Vector2Int chunk_grid_pos) {
+        foreach (Transform chunk_transform in chunk_container) {
+            Chunk chunk = chunk_transform.gameObject.GetComponent<Chunk>();
+
+            if (chunk.ChunkGridPos == chunk_grid_pos) return chunk;
+        }
+
+        return null;
+    }
+#nullable disable
 
     private void DestroyBoard() {
         while (chunk_container.childCount > 0) {
@@ -108,6 +126,8 @@ public class Board : MonoBehaviour
         tile_obj.SetActive(false);
 
         tile_obj.transform.localPosition = new Vector3(grid_pos.x, grid_pos.y, 0);
+        tile_component.GridPos = grid_pos;
+        tile_obj.name = "Tile" + grid_pos;
 
         SpriteRenderer sprite = tile_obj.GetComponent<SpriteRenderer>();
         if ((grid_pos.x + grid_pos.y) % 2 == 0) {
@@ -124,6 +144,8 @@ public class Board : MonoBehaviour
             piece_component = piece_obj.GetComponent<Piece>();
             piece_obj.SetActive(false);
 
+            piece_component.Tile = tile_component;
+
             InitializePieceFromData(piece_component, piece_data);
         }
 
@@ -138,20 +160,24 @@ public class Board : MonoBehaviour
 
     private void BuildChunk(JToken chunk_data) {
         Vector2Int chunk_coord = new((int)chunk_data["chunk"]["x"], (int)chunk_data["chunk"]["y"]);
-        Debug.Log("Building chunk at " + chunk_coord);
 
         GameObject chunk = Instantiate(chunk_prefab, chunk_container);
+        chunk.SetActive(false);
+
         chunk.transform.localPosition = new Vector3(
             chunk_coord.x * 8,
             chunk_coord.y * 8,
             0
         );
+        chunk.GetComponent<Chunk>().ChunkGridPos = chunk_coord;
         chunk.name = "Chunk" + chunk_coord;
 
         JArray tile_array = (JArray)chunk_data["data"];
         foreach (JToken tile_data in tile_array) {
             BuildTile(tile_data, chunk.transform.Find("Tiles"));
         }
+
+        chunk.SetActive(true);
     }
 
     private void BuildBoard() {
@@ -163,24 +189,24 @@ public class Board : MonoBehaviour
         }
     }
 
-    /*
+#nullable enable
     private void OnMousePress(InputAction.CallbackContext context)
     {
-        if (board_state != BoardState.BUILT) return;
-
         Vector2 mouse_pos = main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>());
 
-        foreach (Transform piece in piece_container)
-        {
-            if (piece.gameObject.GetComponent<BoxCollider2D>().OverlapPoint(mouse_pos))
-            {
-                selected_piece = piece.gameObject.GetComponent<Piece>();
-                selected_piece_origin = WorldPos2Grid(mouse_pos);
-                break;
-            }
-        }
-    }
+        Chunk? chunk = ChunkAt(WorldPos2ChunkGrid(mouse_pos));
+        if (chunk == null) return;
 
+        Tile? tile = chunk.TileAt(chunk.WorldPos2LocalTileGrid(mouse_pos));
+        if (tile == null) return;
+
+        if (tile.Piece == null) return;
+
+        Debug.Log("Selecting piece: " + tile.Piece + "(type: " + tile.Piece.Type + ", color: " + tile.Piece.Color + ")");
+    }
+#nullable disable
+
+    /*
     private void OnMouseRelease(InputAction.CallbackContext context)
     {
         if (board_state != BoardState.BUILT) return;
@@ -207,7 +233,7 @@ public class Board : MonoBehaviour
         controls = new InputSystem_Actions();
         controls.Player.Point.Enable();
         controls.Player.Select.Enable();
-        //controls.Player.Select.performed += OnMousePress;
+        controls.Player.Select.performed += OnMousePress;
         //controls.Player.Select.canceled += OnMouseRelease;
 
         main_camera = Camera.main;

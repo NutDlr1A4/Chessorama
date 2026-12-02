@@ -16,10 +16,10 @@ public enum PieceColor {
 
 public class Piece : MonoBehaviour
 {
-    [SerializeField] private PieceType type;
-    [SerializeField] private PieceColor color;
+    public PieceType Type { get; set; }
+    public PieceColor Color { get; set; }
 
-    [SerializeField] private bool is_selected = false;
+    public Tile Tile { get; set; }
 
     [SerializeField] private Texture2D sprite_sheet;
 
@@ -31,8 +31,11 @@ public class Piece : MonoBehaviour
 
     private SpriteRenderer sprite_renderer;
 
+    private CameraController cam_controller;
+
     public void Initialize(PieceType type, PieceColor color, float spawn_animation_time_ms, float spawn_delay_time_ms) {
         sprite_renderer = GetComponent<SpriteRenderer>();
+        cam_controller = Camera.main.GetComponent<CameraController>();
 
         SetPiece(type, color);
 
@@ -82,8 +85,29 @@ public class Piece : MonoBehaviour
         Rect sprite_rect = new(sheet_grid.x * 32, sheet_grid.y * 32, 32, 32);
         sprite_renderer.sprite = Sprite.Create(sprite_sheet, sprite_rect, new Vector2(0.5f, 0.5f), 32f);
 
-        type = piece_type;
-        color = piece_color;
+        Type = piece_type;
+        Color = piece_color;
+    }
+
+    private void ProcessSpawnAnimation() {
+        animation_time += Time.deltaTime * 1000.0f;
+
+        if (animation_time < spawn_delay_time_ms) return;
+
+        float scaled_time = (animation_time - spawn_delay_time_ms) / spawn_animation_time_ms;
+
+        Color color = sprite_renderer.color;
+
+        if (scaled_time >= 1)
+        {
+            scaled_time = 1;
+            animation_done = true;
+        }
+
+        color.a = Mathf.Lerp(0.0f, 1.0f, EasingFunctions.EaseOutExpo(scaled_time));
+        sprite_renderer.color = color;
+
+        transform.localScale = new Vector3(1, 1, 1) * (2.0f - EasingFunctions.EaseOutBounce(scaled_time));
     }
 
     private void OnEnable()
@@ -103,25 +127,18 @@ public class Piece : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if (animation_done) return;
-
-        animation_time += Time.deltaTime * 1000.0f;
-
-        if (animation_time < spawn_delay_time_ms) return;
-
-        float scaled_time = (animation_time - spawn_delay_time_ms) / spawn_animation_time_ms;
-
-        Color color = sprite_renderer.color;
-
-        if (scaled_time >= 1)
-        {
-            scaled_time = 1;
-            animation_done = true;
+        if (!animation_done) {
+            ProcessSpawnAnimation();
+            return;
         }
 
-        color.a = Mathf.Lerp(0.0f, 1.0f, EasingFunctions.EaseOutExpo(scaled_time));
+        Color color = sprite_renderer.color;
+        if (cam_controller.IsFarAway()) {
+            color.a = 0.0f;
+        }
+        else {
+            color.a = 1.0f;
+        }
         sprite_renderer.color = color;
-
-        transform.localScale = new Vector3(1, 1, 1) * (2.0f - EasingFunctions.EaseOutBounce(scaled_time));
     }
 }
