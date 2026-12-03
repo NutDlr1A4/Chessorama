@@ -136,12 +136,13 @@ public class Board : MonoBehaviour
         tile_component.GridPos = grid_pos;
         tile_obj.name = "Tile" + grid_pos;
 
-        SpriteRenderer sprite = tile_obj.GetComponent<SpriteRenderer>();
         if ((grid_pos.x + grid_pos.y) % 2 == 0) {
-            sprite.color = tile_white_color;
+            tile_component.Color = tile_white_color;
+            tile_component.Far_color = tile_white_color;
         }
         else {
-            sprite.color = tile_black_color;
+            tile_component.Color = tile_black_color;
+            tile_component.Far_color = tile_black_color;
         }
 
         JToken piece_data = tile_data["piece"]?.Value<JToken>();
@@ -222,6 +223,7 @@ public class Board : MonoBehaviour
         mark_begin_grid = GetHoveredTileGrid();
     }
 
+#nullable enable
     private void OnMarkEnd(InputAction.CallbackContext context) {
         Vector2Int mark_end_grid = GetHoveredTileGrid();
 
@@ -230,7 +232,13 @@ public class Board : MonoBehaviour
         bool is_knight = delta.sqrMagnitude == knight_range_sqr;
 
         if (mark_begin_grid == mark_end_grid) {
-            // Mark tile (if exists)
+            Chunk? chunk = ChunkAt(GetHoveredChunkGrid());
+            if (chunk == null) return;
+
+            Tile? tile = chunk.TileAt(chunk.WorldPos2LocalTileGrid(mark_end_grid));
+            if (tile == null) return;
+
+            tile.is_marked = !tile.is_marked;
         }
         else {
             GameObject arrow_obj = Instantiate(arrow_prefab, arrow_container);
@@ -240,6 +248,7 @@ public class Board : MonoBehaviour
             arrow.End = mark_end_grid;
         }
     }
+#nullable disable
 
     void Start()
     {

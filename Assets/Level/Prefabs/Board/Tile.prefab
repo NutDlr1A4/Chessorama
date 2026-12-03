@@ -105,6 +105,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6477e9ffaa17c0548bf799691b407a10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Tile
+  mark_color: {r: 1, g: 0, b: 0, a: 1}
+  mark_strength: 0.5
+  is_marked: 0
 --- !u!1001 &8360508733631310965
 PrefabInstance:
   m_ObjectHideFlags: 0

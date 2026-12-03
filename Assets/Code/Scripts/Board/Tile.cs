@@ -1,7 +1,56 @@
+using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using static UnityEngine.Rendering.DebugUI;
 
 public class Tile : MonoBehaviour
 {
+    [SerializeField] private Color mark_color;
+    [SerializeField] private float mark_strength;
+    public bool is_marked = false;
+
+    private Color color;
+    public Color Color
+    {
+        get 
+        {
+            if (is_marked) return Color.Lerp(color, mark_color, mark_strength);
+            return color;
+        }
+        set
+        {
+            color = value;
+        }
+    }
+
+    private Color far_color;
+    public Color Far_color
+    {
+        get 
+        {
+            Color result;
+            if (Piece != null)
+            {
+                if (Piece.Color == PieceColor.WHITE)
+                {
+                    result = Color.white;
+                }
+                else
+                {
+                    result = Color.black;
+                }
+            }
+            else
+            {
+                result = far_color;
+            }
+
+            if (is_marked) return Color.Lerp(result, mark_color, mark_strength);
+            return result;
+        }
+        set { far_color = value; }
+    }
+
     public Piece Piece { get; set; }
     public Chunk Chunk { get; set; }
 
@@ -13,7 +62,7 @@ public class Tile : MonoBehaviour
     private float animation_time = 0.0f;
     private bool animation_done = false;
 
-    private Color original_color;
+    private InputSystem_Actions controls;
 
     private SpriteRenderer sprite_render;
 
@@ -23,12 +72,17 @@ public class Tile : MonoBehaviour
         sprite_render = GetComponent<SpriteRenderer>();
         cam_controller = Camera.main.GetComponent<CameraController>();
 
-        original_color = sprite_render.color;
-        original_color.a = 1f;
-
         this.spawn_animation_time_ms = spawn_animation_time_ms;
         this.spawn_delay_time_ms = spawn_delay_time_ms;
         Piece = piece;
+    }
+
+    private Color GetActiveColor() {
+        if (cam_controller.IsFarAway())
+        {
+            return Far_color;
+        }
+        return Color;
     }
 
     private void ProcessSpawnAnimation() {
@@ -38,7 +92,7 @@ public class Tile : MonoBehaviour
 
         float scaled_time = (animation_time - spawn_delay_time_ms) / spawn_animation_time_ms;
 
-        Color color = sprite_render.color;
+        Color color = GetActiveColor();
 
         if (scaled_time >= 1)
         {
@@ -53,9 +107,16 @@ public class Tile : MonoBehaviour
         transform.localScale = new Vector3(1, 1, 1) * EasingFunctions.EaseOutBounce(scaled_time);
     }
 
+    private void OnMarkCleared(InputAction.CallbackContext context)
+    {
+        is_marked = false;
+    }
+
     void Start()
     {
-        
+        controls = new InputSystem_Actions();
+        controls.Player.ClearMarkings.performed += OnMarkCleared;
+        controls.Player.ClearMarkings.Enable();
     }
 
     private void OnEnable() {
@@ -73,17 +134,9 @@ public class Tile : MonoBehaviour
             ProcessSpawnAnimation();
             return;
         }
-
-        if (cam_controller.IsFarAway() && Piece != null) {
-            if (Piece.Color == PieceColor.WHITE) {
-                sprite_render.color = Color.white;
-            }
-            else if (Piece.Color == PieceColor.BLACK) {
-                sprite_render.color = Color.black;
-            }
-        }
-        else {
-            sprite_render.color = original_color;
+        else
+        {
+            sprite_render.color = GetActiveColor();
         }
     }
 }
