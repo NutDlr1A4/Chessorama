@@ -29,6 +29,13 @@ public class Board : MonoBehaviour
     [SerializeField] private float piece_min_animation_delay_ms;
     [SerializeField] private float piece_max_animation_delay_ms;
 
+    [Header("Arrows")]
+    [SerializeField] private GameObject arrow_prefab;
+    [SerializeField] private Transform arrow_container;
+    private Vector2Int mark_begin_grid;
+
+    private const float knight_range_sqr = 5.0f;
+
     private InputSystem_Actions controls;
     private Camera main_camera;
 
@@ -190,8 +197,7 @@ public class Board : MonoBehaviour
     }
 
 #nullable enable
-    private void OnMousePress(InputAction.CallbackContext context)
-    {
+    private void OnSelectBegin(InputAction.CallbackContext context) {
         Vector2 mouse_pos = main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>());
 
         Chunk? chunk = ChunkAt(WorldPos2ChunkGrid(mouse_pos));
@@ -206,35 +212,48 @@ public class Board : MonoBehaviour
     }
 #nullable disable
 
-    /*
-    private void OnMouseRelease(InputAction.CallbackContext context)
-    {
-        if (board_state != BoardState.BUILT) return;
-
-        if (selected_piece != null)
-        {
-            if (IsPointInside(selected_piece.transform.position))
-            {
-                Vector2Int hovered_pos = GetHoveredGridPos();
-                selected_piece.transform.localPosition = new Vector3(hovered_pos.x, hovered_pos.y, 0);
-            }
-            else
-            {
-                selected_piece.transform.localPosition = selected_piece_origin;
-            }
+    private void OnClearMarks(InputAction.CallbackContext context) {
+        while (arrow_container.childCount > 0) {
+            DestroyImmediate(arrow_container.GetChild(0).gameObject);
         }
-
-        selected_piece = null;
     }
-    */
+
+    private void OnMarkBegin(InputAction.CallbackContext context) {
+        mark_begin_grid = GetHoveredTileGrid();
+    }
+
+    private void OnMarkEnd(InputAction.CallbackContext context) {
+        Vector2Int mark_end_grid = GetHoveredTileGrid();
+
+        // Horse check!
+        Vector2Int delta = mark_end_grid - mark_begin_grid;
+        bool is_knight = delta.sqrMagnitude == knight_range_sqr;
+
+        if (mark_begin_grid == mark_end_grid) {
+            // Mark tile (if exists)
+        }
+        else {
+            GameObject arrow_obj = Instantiate(arrow_prefab, arrow_container);
+            Arrow arrow = arrow_obj.GetComponent<Arrow>();
+
+            arrow.Begin = mark_begin_grid;
+            arrow.End = mark_end_grid;
+        }
+    }
 
     void Start()
     {
         controls = new InputSystem_Actions();
+
+        controls.Player.Select.performed += OnSelectBegin;
+        controls.Player.ClearMarkings.performed += OnClearMarks;
+        controls.Player.Mark.performed += OnMarkBegin;
+        controls.Player.Mark.canceled += OnMarkEnd;
+
         controls.Player.Point.Enable();
         controls.Player.Select.Enable();
-        controls.Player.Select.performed += OnMousePress;
-        //controls.Player.Select.canceled += OnMouseRelease;
+        controls.Player.ClearMarkings.Enable();
+        controls.Player.Mark.Enable();
 
         main_camera = Camera.main;
 
@@ -244,6 +263,6 @@ public class Board : MonoBehaviour
 
     void Update()
     {
-        
+
     }
 }

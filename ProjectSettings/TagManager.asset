@@ -48,5 +48,8 @@ TagManager:
   - name: Pieces
     uniqueID: 4021672209
     locked: 0
+  - name: Effects
+    uniqueID: 4046894219
+    locked: 0
   m_RenderingLayers:
   - Default

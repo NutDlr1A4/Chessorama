@@ -499,6 +499,10 @@ PrefabInstance:
       value: Board
       objectReference: {fileID: 0}
     - target: {fileID: 7731565935276748535, guid: 5c41157a7c6eb2645a062ae3a42100d2, type: 3}
+      propertyPath: arrow
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 7731565935276748535, guid: 5c41157a7c6eb2645a062ae3a42100d2, type: 3}
       propertyPath: size.x
       value: 8
       objectReference: {fileID: 0}
