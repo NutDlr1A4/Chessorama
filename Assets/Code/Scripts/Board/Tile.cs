@@ -1,7 +1,4 @@
-using System;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using static UnityEngine.Rendering.DebugUI;
 
 public class Tile : MonoBehaviour
 {
@@ -62,8 +59,6 @@ public class Tile : MonoBehaviour
     private float animation_time = 0.0f;
     private bool animation_done = false;
 
-    private InputSystem_Actions controls;
-
     private SpriteRenderer sprite_render;
 
     private CameraController cam_controller;
@@ -107,16 +102,9 @@ public class Tile : MonoBehaviour
         transform.localScale = new Vector3(1, 1, 1) * EasingFunctions.EaseOutBounce(scaled_time);
     }
 
-    private void OnMarkCleared(InputAction.CallbackContext context)
-    {
-        is_marked = false;
-    }
-
     void Start()
     {
-        controls = new InputSystem_Actions();
-        controls.Player.ClearMarkings.performed += OnMarkCleared;
-        controls.Player.ClearMarkings.Enable();
+
     }
 
     private void OnEnable() {

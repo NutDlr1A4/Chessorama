@@ -3,6 +3,10 @@ using UnityEngine;
 
 using Newtonsoft.Json.Linq;
 using UnityEngine.InputSystem;
+using NUnit.Framework;
+using System.Collections.Generic;
+using System.Linq;
+using Unity.VisualScripting;
 
 public class Board : MonoBehaviour
 {
@@ -35,6 +39,8 @@ public class Board : MonoBehaviour
     private Vector2Int mark_begin_grid;
 
     private const float knight_range_sqr = 5.0f;
+
+    private List<Tile> marked_tiles = new();
 
     private InputSystem_Actions controls;
     private Camera main_camera;
@@ -217,6 +223,12 @@ public class Board : MonoBehaviour
         while (arrow_container.childCount > 0) {
             DestroyImmediate(arrow_container.GetChild(0).gameObject);
         }
+
+        foreach (Tile tile in marked_tiles) {
+            tile.is_marked = false;
+        }
+
+        marked_tiles.Clear();
     }
 
     private void OnMarkBegin(InputAction.CallbackContext context) {
@@ -239,6 +251,13 @@ public class Board : MonoBehaviour
             if (tile == null) return;
 
             tile.is_marked = !tile.is_marked;
+
+            if (tile.is_marked) {
+                marked_tiles.Add(tile);
+            }
+            else {
+                marked_tiles.Remove(tile);
+            }
         }
         else {
             GameObject arrow_obj = Instantiate(arrow_prefab, arrow_container);
