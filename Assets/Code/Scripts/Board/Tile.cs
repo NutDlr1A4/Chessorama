@@ -21,7 +21,7 @@ public class Tile : MonoBehaviour
     }
 
     private Color far_color;
-    public Color Far_color
+    public Color FarColor
     {
         get 
         {
@@ -75,7 +75,7 @@ public class Tile : MonoBehaviour
     private Color GetActiveColor() {
         if (cam_controller.IsFarAway())
         {
-            return Far_color;
+            return FarColor;
         }
         return Color;
     }

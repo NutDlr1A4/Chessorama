@@ -144,11 +144,11 @@ public class Board : MonoBehaviour
 
         if ((grid_pos.x + grid_pos.y) % 2 == 0) {
             tile_component.Color = tile_white_color;
-            tile_component.Far_color = tile_white_color;
+            tile_component.FarColor = tile_white_color;
         }
         else {
             tile_component.Color = tile_black_color;
-            tile_component.Far_color = tile_black_color;
+            tile_component.FarColor = tile_black_color;
         }
 
         JToken piece_data = tile_data["piece"]?.Value<JToken>();

@@ -4,13 +4,14 @@ using UnityEngine;
 
 public class Chunk : MonoBehaviour
 {
-    public Transform tile_container;
+    public Transform TileContainer { get; set; }
+    public Transform PieceContainer { get; set; }
 
     public Vector2Int ChunkGridPos { get; set; }
 
 #nullable enable
     public Tile? TileAt(Vector2Int grid_pos) {
-        foreach (Transform tile_transform in tile_container)
+        foreach (Transform tile_transform in TileContainer)
         {
             Tile tile = tile_transform.gameObject.GetComponent<Tile>();
 
