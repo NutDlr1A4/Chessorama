@@ -105,9 +105,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6477e9ffaa17c0548bf799691b407a10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Tile
+  move_highlight: {fileID: 4314613755695474206}
   mark_color: {r: 1, g: 0, b: 0, a: 1}
   mark_strength: 0.5
-  is_marked: 0
+  base_color: {r: 0, g: 0, b: 0, a: 0}
+  far_color: {r: 0, g: 0, b: 0, a: 0}
 --- !u!1001 &8360508733631310965
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -169,6 +171,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5d43e6789bd92224fad69ae83face828, type: 3}
+--- !u!114 &4314613755695474206 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5757544519689767531, guid: 5d43e6789bd92224fad69ae83face828, type: 3}
+  m_PrefabInstance: {fileID: 8360508733631310965}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 091011f3a1a6c7a4e9eb7770adb11440, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MoveHighlight
 --- !u!4 &4392145408393545717 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5256394143798406016, guid: 5d43e6789bd92224fad69ae83face828, type: 3}

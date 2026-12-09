@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public enum PieceType {
     PAWN,
@@ -16,18 +18,41 @@ public enum PieceColor {
 
 public class Piece : MonoBehaviour
 {
-    public PieceType Type { get; set; }
-    public PieceColor Color { get; set; }
+    private PieceType type;
+    public PieceType Type { 
+        get { return type; }
+        set
+        {
+            type = value;
+            UpdateVisuals();
+        }
+    }
+
+    private PieceColor color;
+    public PieceColor Color {
+        get { return color; }
+        set
+        {
+            color = value;
+            UpdateVisuals();
+        }
+    }
 
     public Tile Tile { get; set; }
 
     [SerializeField] private Texture2D sprite_sheet;
+
+    private float current_alpha;
 
     private float spawn_animation_time_ms;
     private float spawn_delay_time_ms;
 
     private float animation_time = 0.0f;
     private bool animation_done = false;
+
+    private bool is_hidden = false;
+
+    private bool initialized = false;
 
     private SpriteRenderer sprite_renderer;
 
@@ -37,16 +62,29 @@ public class Piece : MonoBehaviour
         sprite_renderer = GetComponent<SpriteRenderer>();
         cam_controller = Camera.main.GetComponent<CameraController>();
 
-        SetPiece(type, color);
+        cam_controller.FarViewChanged += UpdateVisuals;
+
+        Type = type;
+        Color = color;
 
         this.spawn_animation_time_ms = spawn_animation_time_ms;
         this.spawn_delay_time_ms = spawn_delay_time_ms;
+
+        initialized = true;
+
+        UpdateVisuals();
     }
 
-    public void SetPiece(PieceType piece_type, PieceColor piece_color) {
+    private void UpdateVisuals()
+    {
+        if (!initialized) return;
+
+        is_hidden = cam_controller.IsFarAway();
+
         Vector2Int sheet_grid = new();
 
-        switch (piece_type) {
+        switch (Type)
+        {
             case PieceType.PAWN:
                 sheet_grid.x = 0;
                 break;
@@ -70,7 +108,8 @@ public class Piece : MonoBehaviour
                 break;
         }
 
-        switch(piece_color) {
+        switch (Color)
+        {
             case PieceColor.WHITE:
                 sheet_grid.y = 1;
                 break;
@@ -85,8 +124,9 @@ public class Piece : MonoBehaviour
         Rect sprite_rect = new(sheet_grid.x * 32, sheet_grid.y * 32, 32, 32);
         sprite_renderer.sprite = Sprite.Create(sprite_sheet, sprite_rect, new Vector2(0.5f, 0.5f), 32f);
 
-        Type = piece_type;
-        Color = piece_color;
+        Color color = sprite_renderer.color;
+        color.a = is_hidden ? 0.0f : current_alpha;
+        sprite_renderer.color = color;
     }
 
     private void ProcessSpawnAnimation() {
@@ -104,19 +144,33 @@ public class Piece : MonoBehaviour
             animation_done = true;
         }
 
-        color.a = Mathf.Lerp(0.0f, 1.0f, EasingFunctions.EaseOutExpo(scaled_time));
+        current_alpha = Mathf.Lerp(0.0f, 1.0f, EasingFunctions.EaseOutExpo(scaled_time));
         sprite_renderer.color = color;
 
         transform.localScale = new Vector3(1, 1, 1) * (2.0f - EasingFunctions.EaseOutBounce(scaled_time));
+
+        UpdateVisuals();
+    }
+
+    public void Spawn()
+    {
+        if (!initialized) return;
+
+        current_alpha = 0.0f;
+        animation_time = 0.0f;
+
+        animation_done = false;
+    }
+
+    public void Remove()
+    {
+        // Can have destroy animations here maybe?
+        Destroy(gameObject);
     }
 
     private void OnEnable()
     {
-        sprite_renderer = GetComponent<SpriteRenderer>();
-
-        Color color = sprite_renderer.color;
-        color.a = 0.0f;
-        sprite_renderer.color = color;
+        Spawn();
     }
 
     void Start()
@@ -131,14 +185,5 @@ public class Piece : MonoBehaviour
             ProcessSpawnAnimation();
             return;
         }
-
-        Color color = sprite_renderer.color;
-        if (cam_controller.IsFarAway()) {
-            color.a = 0.0f;
-        }
-        else {
-            color.a = 1.0f;
-        }
-        sprite_renderer.color = color;
     }
 }

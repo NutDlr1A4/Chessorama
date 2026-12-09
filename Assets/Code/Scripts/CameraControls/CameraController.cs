@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -23,6 +24,8 @@ public class CameraController : MonoBehaviour
 
     private bool is_dragging = false;
     private Vector2 drag_start_pos;
+
+    public event Action FarViewChanged;
 
     private InputSystem_Actions controls;
     
@@ -74,7 +77,10 @@ public class CameraController : MonoBehaviour
 
         transform.position += (Vector3)mouse_before_zoom - (Vector3)mouse_after_zoom;
 
+        bool prev = is_far_away;
         is_far_away = cam.orthographicSize >= far_away_limit;
+
+        if (is_far_away != prev) FarViewChanged?.Invoke();
     }
 
     void HandleMouseDrag() {

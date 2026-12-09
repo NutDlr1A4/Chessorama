@@ -4,8 +4,11 @@ using UnityEngine;
 
 public class Chunk : MonoBehaviour
 {
-    public Transform TileContainer { get; set; }
-    public Transform PieceContainer { get; set; }
+    [SerializeField] private Transform tile_container;
+    public Transform TileContainer { get { return tile_container; } }
+
+    [SerializeField] private Transform piece_container;
+    public Transform PieceContainer { get { return piece_container; } }
 
     public Vector2Int ChunkGridPos { get; set; }
 

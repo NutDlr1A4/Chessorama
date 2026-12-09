@@ -17,9 +17,6 @@ public class Board : MonoBehaviour
     [SerializeField] private Transform chunk_container;
 
     [Header("Tiles")]
-    [SerializeField] private Color tile_white_color;
-    [SerializeField] private Color tile_black_color;
-
     [SerializeField] private GameObject tile_prefab;
 
     [SerializeField] private float tile_animation_time_ms;
@@ -126,7 +123,7 @@ public class Board : MonoBehaviour
         );
     }
 
-    private void BuildTile(JToken tile_data, Transform tile_container) {
+    private void BuildTileAndPiece(JToken tile_data, Chunk chunk) {
         if (tile_data["tile"]?.Value<JToken>() == null) return;
 
         int type = (int)tile_data["tile"]["type"];
@@ -134,40 +131,34 @@ public class Board : MonoBehaviour
 
         Vector2Int grid_pos = new((int)tile_data["grid"] % 8, (int)tile_data["grid"] / 8);
 
-        GameObject tile_obj = Instantiate(tile_prefab, tile_container);
+        GameObject tile_obj = Instantiate(tile_prefab, chunk.TileContainer);
         Tile tile_component = tile_obj.GetComponent<Tile>();
         tile_obj.SetActive(false);
 
         tile_obj.transform.localPosition = new Vector3(grid_pos.x, grid_pos.y, 0);
-        tile_component.GridPos = grid_pos;
         tile_obj.name = "Tile" + grid_pos;
 
-        if ((grid_pos.x + grid_pos.y) % 2 == 0) {
-            tile_component.Color = tile_white_color;
-            tile_component.FarColor = tile_white_color;
-        }
-        else {
-            tile_component.Color = tile_black_color;
-            tile_component.FarColor = tile_black_color;
-        }
+        tile_component.Initialize(
+            chunk,
+            grid_pos,
+            tile_animation_time_ms,
+            Random.Range(tile_min_animation_delay_ms, tile_max_animation_delay_ms)
+        );
 
         JToken piece_data = tile_data["piece"]?.Value<JToken>();
         Piece piece_component = null;
         if (piece_data != null) {
-            GameObject piece_obj = Instantiate(piece_prefab, tile_obj.transform);
+            GameObject piece_obj = Instantiate(piece_prefab, chunk.PieceContainer);
             piece_component = piece_obj.GetComponent<Piece>();
             piece_obj.SetActive(false);
 
+            piece_obj.transform.localPosition = new Vector3(grid_pos.x, grid_pos.y, 0);
+
+            tile_component.Piece = piece_component;
             piece_component.Tile = tile_component;
 
             InitializePieceFromData(piece_component, piece_data);
         }
-
-        tile_component.Initialize(
-            tile_animation_time_ms,
-            Random.Range(tile_min_animation_delay_ms, tile_max_animation_delay_ms),
-            piece_component
-        );
 
         tile_obj.SetActive(true);
     }
@@ -175,23 +166,24 @@ public class Board : MonoBehaviour
     private void BuildChunk(JToken chunk_data) {
         Vector2Int chunk_coord = new((int)chunk_data["chunk"]["x"], (int)chunk_data["chunk"]["y"]);
 
-        GameObject chunk = Instantiate(chunk_prefab, chunk_container);
-        chunk.SetActive(false);
+        GameObject chunk_obj = Instantiate(chunk_prefab, chunk_container);
+        Chunk chunk_component = chunk_obj.GetComponent<Chunk>();
+        chunk_obj.SetActive(false);
 
-        chunk.transform.localPosition = new Vector3(
+        chunk_obj.transform.localPosition = new Vector3(
             chunk_coord.x * 8,
             chunk_coord.y * 8,
             0
         );
-        chunk.GetComponent<Chunk>().ChunkGridPos = chunk_coord;
-        chunk.name = "Chunk" + chunk_coord;
+        chunk_component.ChunkGridPos = chunk_coord;
+        chunk_obj.name = "Chunk" + chunk_coord;
 
         JArray tile_array = (JArray)chunk_data["data"];
         foreach (JToken tile_data in tile_array) {
-            BuildTile(tile_data, chunk.transform.Find("Tiles"));
+            BuildTileAndPiece(tile_data, chunk_component);
         }
 
-        chunk.SetActive(true);
+        chunk_obj.SetActive(true);
     }
 
     private void BuildBoard() {
@@ -225,7 +217,7 @@ public class Board : MonoBehaviour
         }
 
         foreach (Tile tile in marked_tiles) {
-            tile.is_marked = false;
+            tile.IsMarked = false;
         }
 
         marked_tiles.Clear();
@@ -250,9 +242,9 @@ public class Board : MonoBehaviour
             Tile? tile = chunk.TileAt(chunk.WorldPos2LocalTileGrid(mark_end_grid));
             if (tile == null) return;
 
-            tile.is_marked = !tile.is_marked;
+            tile.IsMarked = !tile.IsMarked;
 
-            if (tile.is_marked) {
+            if (tile.IsMarked) {
                 marked_tiles.Add(tile);
             }
             else {
