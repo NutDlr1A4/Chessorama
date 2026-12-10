@@ -2,34 +2,50 @@ using UnityEngine;
 
 public class MoveHighlight : MonoBehaviour
 {
-    [SerializeField] private Texture2D sprite_sheet;
+    [SerializeField] private Texture2D sprite_sheet_small;
+    [SerializeField] private Texture2D sprite_sheet_large;
     [SerializeField] private float sprite_interval_ms;
     private float timer;
     private int index = 0;
 
+    private bool is_large = false;
+    public bool IsLarge { 
+        get { 
+            return is_large;
+        }
+        set {
+            is_large = value;
+            UpdateSprite();
+        }
+    }
+
     private SpriteRenderer sprite_renderer;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        sprite_renderer = GetComponent<SpriteRenderer>();
+    private void UpdateSprite() {
+        Rect sprite_rect = new(index * 32, 0, 32, 32);
+        sprite_renderer.sprite = Sprite.Create(is_large ? sprite_sheet_large : sprite_sheet_small, sprite_rect, new Vector2(0.5f, 0.5f), 32f);
+    }
 
+    private void OnEnable()
+    {
         timer = Random.Range(0.0f, sprite_interval_ms);
     }
 
-    // Update is called once per frame
+    void Start()
+    {
+        sprite_renderer = GetComponent<SpriteRenderer>();
+    }
+
     void Update()
     {
-        //int index = (int)(global_clock.Clock() * 1000 / sprite_interval_ms) % 2;
         timer += Time.deltaTime * 1000.0f;
         if (timer >= sprite_interval_ms)
         {
             index++;
             if (index > 1) index = 0;
 
-            Rect sprite_rect = new(index * 32, 0, 32, 32);
-            sprite_renderer.sprite = Sprite.Create(sprite_sheet, sprite_rect, new Vector2(0.5f, 0.5f), 32f);
-
+            UpdateSprite();
+    
             timer = 0.0f;
         }
     }

@@ -12,4 +12,6 @@ public class AnimationSettings : ScriptableObject
     [SerializeField] public float piece_animation_time_ms;
     [SerializeField] public float piece_min_animation_delay_ms;
     [SerializeField] public float piece_max_animation_delay_ms;
+
+    [SerializeField] public float piece_move_time_ms;
 }

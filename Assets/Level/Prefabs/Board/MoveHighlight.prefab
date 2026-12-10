@@ -104,5 +104,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 091011f3a1a6c7a4e9eb7770adb11440, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MoveHighlight
-  sprite_sheet: {fileID: 2800000, guid: b8686ce3b0d828043862f0db9c6065b1, type: 3}
+  sprite_sheet_small: {fileID: 2800000, guid: b8686ce3b0d828043862f0db9c6065b1, type: 3}
+  sprite_sheet_large: {fileID: 2800000, guid: fa890d8bb042c87409d749266d741d5d, type: 3}
   sprite_interval_ms: 1000
+  is_large: 0

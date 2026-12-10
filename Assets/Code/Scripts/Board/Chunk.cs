@@ -1,4 +1,8 @@
+using NUnit.Framework;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
+using static UnityEngine.Rendering.DebugUI;
 
 
 
@@ -10,10 +14,19 @@ public class Chunk : MonoBehaviour
     [SerializeField] private Transform piece_container;
     public Transform PieceContainer { get { return piece_container; } }
 
+    private List<Tile> tile_list = new();
+    public List<Tile> TileList
+    {
+        get { return tile_list; }
+    }
+
     public Vector2Int ChunkGridPos { get; set; }
 
-#nullable enable
-    public Tile? TileAt(Vector2Int grid_pos) {
+    public Tile TileAt(Vector2Int grid_pos) {
+        int index = grid_pos.y * 8 + grid_pos.x;
+        return TileList[index];
+
+        /*
         foreach (Transform tile_transform in TileContainer)
         {
             Tile tile = tile_transform.gameObject.GetComponent<Tile>();
@@ -22,8 +35,8 @@ public class Chunk : MonoBehaviour
         }
 
         return null;
+        */
     }
-#nullable disable
 
     public Vector2Int WorldPos2LocalTileGrid(Vector2 world_pos) {
         Vector2 relative = world_pos - new Vector2(transform.position.x, transform.position.y);
@@ -34,9 +47,14 @@ public class Chunk : MonoBehaviour
         return new Vector2(transform.position.x, transform.position.y) + grid_pos;
     }
 
+    private void Awake()
+    {
+        tile_list = Enumerable.Repeat<Tile>(null, 64).ToList();
+    }
+
     void Start()
     {
-        
+         
     }
 
     void Update()

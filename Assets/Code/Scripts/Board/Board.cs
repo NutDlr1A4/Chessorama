@@ -5,6 +5,7 @@ using Newtonsoft.Json.Linq;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 using UnityEditor.Tilemaps;
+using System.ComponentModel.Design;
 
 public class Board : MonoBehaviour
 {
@@ -27,6 +28,7 @@ public class Board : MonoBehaviour
 
     private const float knight_range_sqr = 5.0f;
     private List<Tile> marked_tiles = new();
+    private List<Tile> highlighted_tiles = new();
 
     private Piece selected_piece;
 
@@ -166,23 +168,22 @@ public class Board : MonoBehaviour
         }
     }
 
+    private void SelectedPieceMoveFinished() {
+        selected_piece.MoveFinished -= SelectedPieceMoveFinished;
+        selected_piece = null;
+    }
+
 #nullable enable
     private void OnSelectBegin(InputAction.CallbackContext context) {
+        if (selected_piece != null && selected_piece.IsMoving) return;
+
         Vector2 mouse_pos = main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>());
 
         Chunk? chunk = ChunkAt(WorldPos2ChunkGrid(mouse_pos));
         if (chunk == null) return;
 
         Tile? tile = chunk.TileAt(chunk.WorldPos2LocalTileGrid(mouse_pos));
-        // if (tile == null) return;
-        if (tile == null) {
-            if (selected_piece != null) return;
-
-            Tile t = CreateTileAt(chunk, chunk.WorldPos2LocalTileGrid(mouse_pos));
-            t.gameObject.SetActive(true);
-
-            return;
-        }
+        if (tile == null) return;
 
         if (selected_piece == null) {
             if (tile.Piece == null) return;
@@ -205,20 +206,10 @@ public class Board : MonoBehaviour
                     Debug.Log("Can't capture own pieces!");
                     return;
                 }
-
-                Destroy(tile.Piece.gameObject);
-                tile.Piece = null;
             }
 
-            selected_piece.Tile.IsSelected = false;
-
-            selected_piece.Tile.Piece = null; // Unlink old tile to piece
-            selected_piece.Tile = tile; // Set new tile for piece
-
-            tile.Piece = selected_piece; // Link piece for new tile
-            selected_piece = null;
-
-            tile.Piece.transform.position = tile.transform.position;
+            selected_piece.MoveFinished += SelectedPieceMoveFinished;
+            selected_piece.MoveToTile(tile);
         }
     }
 #nullable disable
@@ -254,7 +245,6 @@ public class Board : MonoBehaviour
             Tile? tile = chunk.TileAt(chunk.WorldPos2LocalTileGrid(mark_end_grid));
             if (tile == null) return;
 
-            /*
             tile.IsMarked = !tile.IsMarked;
 
             if (tile.IsMarked) {
@@ -262,24 +252,6 @@ public class Board : MonoBehaviour
             }
             else {
                 marked_tiles.Remove(tile);
-            }
-            */
-
-            if (tile.Piece != null) {
-                tile.IsMarked = !tile.IsMarked;
-
-                if (tile.IsMarked)
-                {
-                    marked_tiles.Add(tile);
-                }
-                else
-                {
-                    marked_tiles.Remove(tile);
-                }
-            }
-            else {
-                Piece p = CreatePieceAt(tile, PieceType.PAWN, PieceColor.WHITE);
-                p.gameObject.SetActive(true);
             }
         }
         else {

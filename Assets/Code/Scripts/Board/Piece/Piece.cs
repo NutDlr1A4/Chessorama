@@ -1,6 +1,5 @@
-using System.Runtime.CompilerServices;
+using System;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 public enum PieceType {
     PAWN,
@@ -55,6 +54,14 @@ public class Piece : MonoBehaviour
 
     private bool initialized = false;
 
+    private bool moving = false;
+    public bool IsMoving { get { return moving; } }
+    private float move_time_ms = 0.0f;
+    private Vector3 start_pos;
+    private Piece target_piece;
+
+    public event Action MoveFinished;
+
     private SpriteRenderer sprite_renderer;
     private CameraController cam_controller;
 
@@ -67,7 +74,7 @@ public class Piece : MonoBehaviour
         Type = type;
         Color = color;
 
-        spawn_delay_time_ms = do_spawn_delay ? Random.Range(animation_settings.piece_min_animation_delay_ms, animation_settings.piece_max_animation_delay_ms) : 0.0f;
+        spawn_delay_time_ms = do_spawn_delay ? UnityEngine.Random.Range(animation_settings.piece_min_animation_delay_ms, animation_settings.piece_max_animation_delay_ms) : 0.0f;
 
         initialized = true;
 
@@ -75,8 +82,18 @@ public class Piece : MonoBehaviour
     }
 
 #nullable enable
-    public void MoveToTile(Tile tile, Piece? target_piece) {
-        
+    public void MoveToTile(Tile tile) {
+        start_pos = Tile.transform.position;
+        Tile.IsSelected = false;
+
+        Tile.Piece = null; // Unlink old tile to piece
+        Tile = tile; // Set new tile for piece
+
+        target_piece = tile.Piece; // Store previous piece for later
+        tile.Piece = this; // Link piece for new tile
+
+        move_time_ms = 0.0f;
+        moving = true;
     }
 #nullable disable
 
@@ -159,6 +176,28 @@ public class Piece : MonoBehaviour
         UpdateVisuals();
     }
 
+    private void ProcessMovement() {
+        move_time_ms += Time.deltaTime * 1000.0f;
+
+        float scaled_time = (move_time_ms) / animation_settings.piece_move_time_ms;
+
+        if (scaled_time >= 1.0f)
+        {
+            scaled_time = 1.0f;
+            moving = false;
+
+            if (target_piece != null) Destroy(target_piece.gameObject);
+
+            MoveFinished?.Invoke();
+        }
+
+        transform.position = Vector3.Lerp(
+            start_pos,
+            Tile.transform.position,
+            EasingFunctions.EaseOutQuad(scaled_time)
+        );
+    }
+
     public void Remove()
     {
         // Can have destroy animations here maybe?
@@ -181,6 +220,10 @@ public class Piece : MonoBehaviour
         if (!animation_done) {
             ProcessSpawnAnimation();
             return;
+        }
+
+        if (moving) {
+            ProcessMovement();
         }
     }
 }

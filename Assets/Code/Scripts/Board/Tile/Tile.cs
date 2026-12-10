@@ -83,6 +83,9 @@ public class Tile : MonoBehaviour
         Chunk = chunk;
         GridPos = grid_pos;
 
+        int index = GridPos.y * 8 + GridPos.x;
+        chunk.TileList[index] = this;
+
         is_white = (GridPos.x + GridPos.y) % 2 == 0;
 
         spawn_delay_time_ms = do_spawn_delay ? Random.Range(animation_settings.tile_min_animation_delay_ms, animation_settings.tile_max_animation_delay_ms) : 0.0f;
