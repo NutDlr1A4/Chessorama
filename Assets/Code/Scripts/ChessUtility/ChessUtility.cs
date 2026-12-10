@@ -59,4 +59,28 @@ public class ChessUtitlity
 
         return letters.ToString() + ((long)grid_pos.y + 1).ToString(CultureInfo.InvariantCulture);
     }
+
+    public static PieceColor PieceColorFromCharacter(char c) {
+        return char.IsUpper(c) ? PieceColor.WHITE : PieceColor.BLACK;
+    }
+
+    public static PieceType? PieceTypeFromCharacter(char c) {
+        switch (char.ToLower(c))
+        {
+            case 'p':
+                return PieceType.PAWN;
+            case 'r':
+                return PieceType.ROOK;
+            case 'n':
+                return PieceType.KNIGHT;
+            case 'b':
+                return PieceType.BISHOP;
+            case 'q':
+                return PieceType.QUEEN;
+            case 'k':
+                return PieceType.KING;
+            default:
+                return null;
+        }
+    }
 }

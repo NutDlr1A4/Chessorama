@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 041fbedb157d4a54cbe0f58b5a0e6f09, type: 3}
+  m_Name: ColorSettings
+  m_EditorClassIdentifier: Assembly-CSharp::ColorSettings
+  TileWhite: {r: 0.9294118, g: 0.83921576, b: 0.6901961, a: 1}
+  TileBlack: {r: 0.72156864, g: 0.5294118, b: 0.38431376, a: 1}
+  TileMarked: {r: 1, g: 0, b: 0, a: 1}
+  TileMarkStrength: 0.5
+  TileSelected: {r: 1, g: 1, b: 0, a: 1}
+  TileSelectStrength: 0.5
+  PieceWhite: {r: 1, g: 1, b: 1, a: 1}
+  PieceBlack: {r: 0, g: 0, b: 0, a: 1}

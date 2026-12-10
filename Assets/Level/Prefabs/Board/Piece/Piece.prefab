@@ -91,7 +91,7 @@ SpriteRenderer:
   m_Size: {x: 1, y: 1}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!61 &6056745247836793170
 BoxCollider2D:
@@ -151,6 +151,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7ae834b759d6fc4eb5af372223e9601, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Piece
-  type: 0
-  is_selected: 0
+  animation_settings: {fileID: 11400000, guid: 5c9190080ff2c7142b17fde2fb3d6054, type: 2}
   sprite_sheet: {fileID: 2800000, guid: 17296877b0b2bfe409ad1a4e365216c5, type: 3}

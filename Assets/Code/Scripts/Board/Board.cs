@@ -3,10 +3,8 @@ using UnityEngine;
 
 using Newtonsoft.Json.Linq;
 using UnityEngine.InputSystem;
-using NUnit.Framework;
 using System.Collections.Generic;
-using System.Linq;
-using Unity.VisualScripting;
+using UnityEditor.Tilemaps;
 
 public class Board : MonoBehaviour
 {
@@ -19,16 +17,8 @@ public class Board : MonoBehaviour
     [Header("Tiles")]
     [SerializeField] private GameObject tile_prefab;
 
-    [SerializeField] private float tile_animation_time_ms;
-    [SerializeField] private float tile_min_animation_delay_ms;
-    [SerializeField] private float tile_max_animation_delay_ms;
-
     [Header("Pieces")]
     [SerializeField] private GameObject piece_prefab;
-
-    [SerializeField] private float piece_animation_time_ms;
-    [SerializeField] private float piece_min_animation_delay_ms;
-    [SerializeField] private float piece_max_animation_delay_ms;
 
     [Header("Arrows")]
     [SerializeField] private GameObject arrow_prefab;
@@ -87,41 +77,47 @@ public class Board : MonoBehaviour
         }
     }
 
-    private void InitializePieceFromData(Piece piece, JToken data) {
-        char type_char = ((string)data["type"])[0];
+    public Chunk CreateChunkAt(Vector2Int chunk_pos) {
+        GameObject chunk_obj = Instantiate(chunk_prefab, chunk_container);
+        
+        chunk_obj.SetActive(false);
 
-        PieceColor color = char.IsUpper(type_char) ? PieceColor.WHITE : PieceColor.BLACK;
-
-        PieceType type = PieceType.PAWN;
-        switch (char.ToLower(type_char)) {
-            case 'p':
-                type = PieceType.PAWN;
-                break;
-            case 'r':
-                type = PieceType.ROOK;
-                break;
-            case 'n':
-                type = PieceType.KNIGHT;
-                break;
-            case 'b':
-                type = PieceType.BISHOP;
-                break;
-            case 'q':
-                type = PieceType.QUEEN;
-                break;
-            case 'k':
-                type = PieceType.KING;
-                break;
-            default:
-                break;
-        }
-
-        piece.Initialize(
-            type,
-            color,
-            piece_animation_time_ms,
-            Random.Range(piece_min_animation_delay_ms, piece_max_animation_delay_ms)
+        chunk_obj.transform.localPosition = new Vector3(
+            chunk_pos.x * 8,
+            chunk_pos.y * 8,
+            0
         );
+        chunk_obj.name = "Chunk" + chunk_pos;
+
+        return chunk_obj.GetComponent<Chunk>();
+    }
+
+    public Tile CreateTileAt(Chunk chunk, Vector2Int local_grid_pos, bool do_spawn_delay=false) {
+        GameObject tile_obj = Instantiate(tile_prefab, chunk.TileContainer);
+        tile_obj.SetActive(false);
+
+        tile_obj.transform.localPosition = new Vector3(local_grid_pos.x, local_grid_pos.y, 0);
+        tile_obj.name = "Tile" + local_grid_pos;
+
+        Tile tile = tile_obj.GetComponent<Tile>();
+        tile.Initialize(chunk, local_grid_pos, do_spawn_delay);
+
+        return tile;
+    }
+
+    public Piece CreatePieceAt(Tile tile, PieceType type, PieceColor color, bool do_spawn_delay=false) {
+        GameObject piece_obj = Instantiate(piece_prefab, tile.Chunk.PieceContainer);
+        piece_obj.SetActive(false);
+
+        piece_obj.transform.localPosition = new Vector3(tile.GridPos.x, tile.GridPos.y, 0);
+
+        Piece piece = piece_obj.GetComponent<Piece>();
+        piece.Initialize(type, color, do_spawn_delay);
+
+        tile.Piece = piece;
+        piece.Tile = tile;
+
+        return piece;
     }
 
     private void BuildTileAndPiece(JToken tile_data, Chunk chunk) {
@@ -132,59 +128,33 @@ public class Board : MonoBehaviour
 
         Vector2Int grid_pos = new((int)tile_data["grid"] % 8, (int)tile_data["grid"] / 8);
 
-        GameObject tile_obj = Instantiate(tile_prefab, chunk.TileContainer);
-        Tile tile_component = tile_obj.GetComponent<Tile>();
-        tile_obj.SetActive(false);
-
-        tile_obj.transform.localPosition = new Vector3(grid_pos.x, grid_pos.y, 0);
-        tile_obj.name = "Tile" + grid_pos;
-
-        tile_component.Initialize(
-            chunk,
-            grid_pos,
-            tile_animation_time_ms,
-            Random.Range(tile_min_animation_delay_ms, tile_max_animation_delay_ms)
-        );
+        Tile tile = CreateTileAt(chunk, grid_pos, true);
 
         JToken piece_data = tile_data["piece"]?.Value<JToken>();
-        Piece piece_component = null;
         if (piece_data != null) {
-            GameObject piece_obj = Instantiate(piece_prefab, chunk.PieceContainer);
-            piece_component = piece_obj.GetComponent<Piece>();
-            piece_obj.SetActive(false);
+            char type_char = ((string)piece_data["type"])[0];
 
-            piece_obj.transform.localPosition = new Vector3(grid_pos.x, grid_pos.y, 0);
+            PieceColor piece_color = ChessUtitlity.PieceColorFromCharacter(type_char);
+            PieceType piece_type = ChessUtitlity.PieceTypeFromCharacter(type_char).Value;
 
-            tile_component.Piece = piece_component;
-            piece_component.Tile = tile_component;
-
-            InitializePieceFromData(piece_component, piece_data);
+            CreatePieceAt(tile, piece_type, piece_color, true);
         }
 
-        tile_obj.SetActive(true);
+        tile.gameObject.SetActive(true);
     }
 
     private void BuildChunk(JToken chunk_data) {
         Vector2Int chunk_coord = new((int)chunk_data["chunk"]["x"], (int)chunk_data["chunk"]["y"]);
 
-        GameObject chunk_obj = Instantiate(chunk_prefab, chunk_container);
-        Chunk chunk_component = chunk_obj.GetComponent<Chunk>();
-        chunk_obj.SetActive(false);
-
-        chunk_obj.transform.localPosition = new Vector3(
-            chunk_coord.x * 8,
-            chunk_coord.y * 8,
-            0
-        );
-        chunk_component.ChunkGridPos = chunk_coord;
-        chunk_obj.name = "Chunk" + chunk_coord;
+        Chunk chunk = CreateChunkAt(chunk_coord);
+        chunk.ChunkGridPos = chunk_coord;
 
         JArray tile_array = (JArray)chunk_data["data"];
         foreach (JToken tile_data in tile_array) {
-            BuildTileAndPiece(tile_data, chunk_component);
+            BuildTileAndPiece(tile_data, chunk);
         }
 
-        chunk_obj.SetActive(true);
+        chunk.gameObject.SetActive(true);
     }
 
     private void BuildBoard() {
@@ -204,11 +174,18 @@ public class Board : MonoBehaviour
         if (chunk == null) return;
 
         Tile? tile = chunk.TileAt(chunk.WorldPos2LocalTileGrid(mouse_pos));
-        if (tile == null) return;
+        // if (tile == null) return;
+        if (tile == null) {
+            if (selected_piece != null) return;
+
+            Tile t = CreateTileAt(chunk, chunk.WorldPos2LocalTileGrid(mouse_pos));
+            t.gameObject.SetActive(true);
+
+            return;
+        }
 
         if (selected_piece == null) {
             if (tile.Piece == null) return;
-            //Debug.Log("Selecting piece: " + tile.Piece + "(type: " + tile.Piece.Type + ", color: " + tile.Piece.Color + ")");
 
             selected_piece = tile.Piece;
             selected_piece.Tile.IsSelected = true;
@@ -243,8 +220,6 @@ public class Board : MonoBehaviour
 
             tile.Piece.transform.position = tile.transform.position;
         }
-
-        
     }
 #nullable disable
 
@@ -279,6 +254,7 @@ public class Board : MonoBehaviour
             Tile? tile = chunk.TileAt(chunk.WorldPos2LocalTileGrid(mark_end_grid));
             if (tile == null) return;
 
+            /*
             tile.IsMarked = !tile.IsMarked;
 
             if (tile.IsMarked) {
@@ -286,6 +262,24 @@ public class Board : MonoBehaviour
             }
             else {
                 marked_tiles.Remove(tile);
+            }
+            */
+
+            if (tile.Piece != null) {
+                tile.IsMarked = !tile.IsMarked;
+
+                if (tile.IsMarked)
+                {
+                    marked_tiles.Add(tile);
+                }
+                else
+                {
+                    marked_tiles.Remove(tile);
+                }
+            }
+            else {
+                Piece p = CreatePieceAt(tile, PieceType.PAWN, PieceColor.WHITE);
+                p.gameObject.SetActive(true);
             }
         }
         else {

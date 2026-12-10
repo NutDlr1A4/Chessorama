@@ -18,6 +18,8 @@ public enum PieceColor {
 
 public class Piece : MonoBehaviour
 {
+    [SerializeField] private AnimationSettings animation_settings;
+
     private PieceType type;
     public PieceType Type { 
         get { return type; }
@@ -44,8 +46,7 @@ public class Piece : MonoBehaviour
 
     private float current_alpha;
 
-    private float spawn_animation_time_ms;
-    private float spawn_delay_time_ms;
+    private float spawn_delay_time_ms = 0.0f;
 
     private float animation_time = 0.0f;
     private bool animation_done = false;
@@ -55,10 +56,9 @@ public class Piece : MonoBehaviour
     private bool initialized = false;
 
     private SpriteRenderer sprite_renderer;
-
     private CameraController cam_controller;
 
-    public void Initialize(PieceType type, PieceColor color, float spawn_animation_time_ms, float spawn_delay_time_ms) {
+    public void Initialize(PieceType type, PieceColor color, bool do_spawn_delay) {
         sprite_renderer = GetComponent<SpriteRenderer>();
         cam_controller = Camera.main.GetComponent<CameraController>();
 
@@ -67,18 +67,18 @@ public class Piece : MonoBehaviour
         Type = type;
         Color = color;
 
-        this.spawn_animation_time_ms = spawn_animation_time_ms;
-        this.spawn_delay_time_ms = spawn_delay_time_ms;
+        spawn_delay_time_ms = do_spawn_delay ? Random.Range(animation_settings.piece_min_animation_delay_ms, animation_settings.piece_max_animation_delay_ms) : 0.0f;
 
         initialized = true;
 
         UpdateVisuals();
     }
 
-    public void MoveToTile(Tile tile) {
-        Tile source_tile = Tile;
-        Tile = tile;
+#nullable enable
+    public void MoveToTile(Tile tile, Piece? target_piece) {
+        
     }
+#nullable disable
 
     private void UpdateVisuals()
     {
@@ -135,11 +135,13 @@ public class Piece : MonoBehaviour
     }
 
     private void ProcessSpawnAnimation() {
+        if (!Tile.IsBuilt) return;
+
         animation_time += Time.deltaTime * 1000.0f;
 
         if (animation_time < spawn_delay_time_ms) return;
 
-        float scaled_time = (animation_time - spawn_delay_time_ms) / spawn_animation_time_ms;
+        float scaled_time = (animation_time - spawn_delay_time_ms) / animation_settings.piece_animation_time_ms;
 
         Color color = sprite_renderer.color;
 
@@ -157,16 +159,6 @@ public class Piece : MonoBehaviour
         UpdateVisuals();
     }
 
-    public void Spawn()
-    {
-        if (!initialized) return;
-
-        current_alpha = 0.0f;
-        animation_time = 0.0f;
-
-        animation_done = false;
-    }
-
     public void Remove()
     {
         // Can have destroy animations here maybe?
@@ -176,11 +168,6 @@ public class Piece : MonoBehaviour
     private void OnDestroy()
     {
         cam_controller.FarViewChanged -= UpdateVisuals;
-    }
-
-    private void OnEnable()
-    {
-        Spawn();
     }
 
     void Start()

@@ -4,9 +4,10 @@ using UnityEngine.Tilemaps;
 
 public class Tile : MonoBehaviour
 {
-    [SerializeField] MoveHighlight move_highlight;
+    [SerializeField] private AnimationSettings animation_settings;
+    [SerializeField] private ColorSettings color_settings;
+    [SerializeField] private MoveHighlight move_highlight;
 
-    private ColorManager color_man;
     private Color current_color;
 
     private bool is_marked = false;
@@ -58,11 +59,11 @@ public class Tile : MonoBehaviour
 
     private float current_alpha;
 
-    private float spawn_animation_time_ms;
-    private float spawn_delay_time_ms;
+    private float spawn_delay_time_ms = 0.0f;
 
     private float animation_time = 0.0f;
     private bool animation_done = false;
+    public bool IsBuilt { get { return animation_done; } }
 
     private bool initialized = false;
 
@@ -71,14 +72,12 @@ public class Tile : MonoBehaviour
     private SpriteRenderer sprite_renderer;
     private CameraController cam_controller;
 
-    public void Initialize(Chunk chunk, Vector2Int grid_pos, float spawn_animation_time_ms, float spawn_delay_time_ms)
+    public void Initialize(Chunk chunk, Vector2Int grid_pos, bool do_spawn_delay)
     {
         sprite_renderer = GetComponent<SpriteRenderer>();
         cam_controller = Camera.main.GetComponent<CameraController>();
 
-        color_man = GameObject.FindGameObjectWithTag("ColorManager").GetComponent<ColorManager>();
-
-        color_man.ColorsUpdated += UpdateColors;
+        color_settings.ValuesUpdated += UpdateColors;
         cam_controller.FarViewChanged += UpdateColors;
 
         Chunk = chunk;
@@ -86,8 +85,7 @@ public class Tile : MonoBehaviour
 
         is_white = (GridPos.x + GridPos.y) % 2 == 0;
 
-        this.spawn_animation_time_ms = spawn_animation_time_ms;
-        this.spawn_delay_time_ms = spawn_delay_time_ms;
+        spawn_delay_time_ms = do_spawn_delay ? Random.Range(animation_settings.tile_min_animation_delay_ms, animation_settings.tile_max_animation_delay_ms) : 0.0f;
 
         initialized = true;
 
@@ -100,22 +98,22 @@ public class Tile : MonoBehaviour
 
         Color base_color;
         if (cam_controller.IsFarAway() && Piece != null) {
-            base_color = Piece.Color == PieceColor.WHITE ? color_man.PieceWhite : color_man.PieceBlack;
+            base_color = Piece.Color == PieceColor.WHITE ? color_settings.PieceWhite : color_settings.PieceBlack;
         }
         else {
-            base_color = is_white ? color_man.TileWhite : color_man.TileBlack;
+            base_color = is_white ? color_settings.TileWhite : color_settings.TileBlack;
         }
 
-        Color mixed_color = ColorManager.MixColorsWeighted(
+        Color mixed_color = ColorSettings.MixColorsWeighted(
             new Color[] {
                 base_color,
-                color_man.TileMarked,
-                color_man.TileSelected
+                color_settings.TileMarked,
+                color_settings.TileSelected
             },
             new float[] { 
                 1.0f,
-                IsMarked ? color_man.TileMarkStrength : 0.0f,
-                IsSelected && !IsMarked ? color_man.TileSelectStrength : 0.0f
+                IsMarked ? color_settings.TileMarkStrength : 0.0f,
+                IsSelected && !IsMarked ? color_settings.TileSelectStrength : 0.0f
             }
         );
 
@@ -130,7 +128,7 @@ public class Tile : MonoBehaviour
 
         if (animation_time < spawn_delay_time_ms) return;
 
-        float scaled_time = (animation_time - spawn_delay_time_ms) / spawn_animation_time_ms;
+        float scaled_time = (animation_time - spawn_delay_time_ms) / animation_settings.tile_animation_time_ms;
 
         if (scaled_time >= 1)
         {
@@ -146,30 +144,15 @@ public class Tile : MonoBehaviour
         UpdateColors();
     }
 
-    public void Spawn()
-    {
-        if (!initialized) return;
-
-        current_alpha = 0.0f;
-        animation_time = 0.0f;
-
-        animation_done = false;
-    }
-
     public void Remove()
     {
         // Can have destroy animations here maybe?
         Destroy(gameObject);
     }
 
-    private void OnEnable()
-    {
-        Spawn();
-    }
-
     private void OnDestroy()
     {
-        color_man.ColorsUpdated -= UpdateColors;
+        color_settings.ValuesUpdated -= UpdateColors;
         cam_controller.FarViewChanged -= UpdateColors;
     }
 

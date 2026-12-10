@@ -105,11 +105,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6477e9ffaa17c0548bf799691b407a10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Tile
+  animation_settings: {fileID: 11400000, guid: 5c9190080ff2c7142b17fde2fb3d6054, type: 2}
+  color_settings: {fileID: 11400000, guid: 153ede5f746b27441babc644f39db6cc, type: 2}
   move_highlight: {fileID: 4314613755695474206}
-  mark_color: {r: 1, g: 0, b: 0, a: 1}
-  mark_strength: 0.5
-  base_color: {r: 0, g: 0, b: 0, a: 0}
-  far_color: {r: 0, g: 0, b: 0, a: 0}
 --- !u!1001 &8360508733631310965
 PrefabInstance:
   m_ObjectHideFlags: 0
