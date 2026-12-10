@@ -48,5 +48,7 @@ MonoBehaviour:
   TileBlack: {r: 0.72156864, g: 0.5294118, b: 0.38431376, a: 1}
   TileMarked: {r: 1, g: 0, b: 0, a: 1}
   TileMarkStrength: 0.5
+  TileSelected: {r: 1, g: 1, b: 0, a: 1}
+  TileSelectStrength: 0.5
   PieceWhite: {r: 1, g: 1, b: 1, a: 1}
   PieceBlack: {r: 0, g: 0, b: 0, a: 1}

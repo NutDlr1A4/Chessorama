@@ -75,6 +75,11 @@ public class Piece : MonoBehaviour
         UpdateVisuals();
     }
 
+    public void MoveToTile(Tile tile) {
+        Tile source_tile = Tile;
+        Tile = tile;
+    }
+
     private void UpdateVisuals()
     {
         if (!initialized) return;
@@ -166,6 +171,11 @@ public class Piece : MonoBehaviour
     {
         // Can have destroy animations here maybe?
         Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        cam_controller.FarViewChanged -= UpdateVisuals;
     }
 
     private void OnEnable()

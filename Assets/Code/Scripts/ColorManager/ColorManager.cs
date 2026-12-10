@@ -9,6 +9,8 @@ public class ColorManager : MonoBehaviour
     public Color TileBlack;
     public Color TileMarked;
     [Range(0.0f, 1.0f)] public float TileMarkStrength;
+    public Color TileSelected;
+    [Range(0.0f, 1.0f)] public float TileSelectStrength;
 
     [Header("Pieces")]
     public Color PieceWhite;

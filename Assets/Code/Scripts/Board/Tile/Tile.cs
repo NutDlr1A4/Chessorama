@@ -109,11 +109,13 @@ public class Tile : MonoBehaviour
         Color mixed_color = ColorManager.MixColorsWeighted(
             new Color[] {
                 base_color,
-                color_man.TileMarked
+                color_man.TileMarked,
+                color_man.TileSelected
             },
             new float[] { 
                 1.0f,
-                IsMarked ? color_man.TileMarkStrength : 0.0f
+                IsMarked ? color_man.TileMarkStrength : 0.0f,
+                IsSelected && !IsMarked ? color_man.TileSelectStrength : 0.0f
             }
         );
 

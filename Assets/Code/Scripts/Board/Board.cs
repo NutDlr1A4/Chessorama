@@ -36,8 +36,9 @@ public class Board : MonoBehaviour
     private Vector2Int mark_begin_grid;
 
     private const float knight_range_sqr = 5.0f;
-
     private List<Tile> marked_tiles = new();
+
+    private Piece selected_piece;
 
     private InputSystem_Actions controls;
     private Camera main_camera;
@@ -205,9 +206,45 @@ public class Board : MonoBehaviour
         Tile? tile = chunk.TileAt(chunk.WorldPos2LocalTileGrid(mouse_pos));
         if (tile == null) return;
 
-        if (tile.Piece == null) return;
+        if (selected_piece == null) {
+            if (tile.Piece == null) return;
+            //Debug.Log("Selecting piece: " + tile.Piece + "(type: " + tile.Piece.Type + ", color: " + tile.Piece.Color + ")");
 
-        Debug.Log("Selecting piece: " + tile.Piece + "(type: " + tile.Piece.Type + ", color: " + tile.Piece.Color + ")");
+            selected_piece = tile.Piece;
+            selected_piece.Tile.IsSelected = true;
+        }
+        else {
+            if (selected_piece == tile.Piece) {
+                // Clicked yourself
+                selected_piece.Tile.IsSelected = false;
+                selected_piece = null;
+                return;
+            }
+
+            if (tile.Piece != null) {
+                // Tile has a piece!
+                if (selected_piece.Color == tile.Piece.Color) {
+                    // ... but it's on your own team
+                    Debug.Log("Can't capture own pieces!");
+                    return;
+                }
+
+                Destroy(tile.Piece.gameObject);
+                tile.Piece = null;
+            }
+
+            selected_piece.Tile.IsSelected = false;
+
+            selected_piece.Tile.Piece = null; // Unlink old tile to piece
+            selected_piece.Tile = tile; // Set new tile for piece
+
+            tile.Piece = selected_piece; // Link piece for new tile
+            selected_piece = null;
+
+            tile.Piece.transform.position = tile.transform.position;
+        }
+
+        
     }
 #nullable disable
 
