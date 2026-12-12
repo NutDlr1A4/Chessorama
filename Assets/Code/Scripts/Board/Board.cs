@@ -33,6 +33,12 @@ public class Board : MonoBehaviour
 
     private Piece selected_piece;
 
+    [Header("Sound Effects")]
+    [SerializeField] private AudioClip sound_piece_move;
+    [SerializeField, Range(0f, 1f)] float volume_piece_move;
+    [SerializeField] private AudioClip sound_piece_capture;
+    [SerializeField, Range(0f, 1f)] float volume_piece_capture;
+
     private InputSystem_Actions controls;
     private Camera main_camera;
 
@@ -382,6 +388,16 @@ public class Board : MonoBehaviour
 
             selected_piece.MoveFinished += SelectedPieceMoveFinished;
             selected_piece.MoveToTile(tile);
+
+            AudioSource audio_src = main_camera.GetComponent<AudioSource>();
+            if (selected_piece.IsCapturing)
+            {
+                audio_src.PlayOneShot(sound_piece_capture, volume_piece_capture);
+            }
+            else
+            {
+                audio_src.PlayOneShot(sound_piece_move, volume_piece_move);
+            }
 
             ClearValidTiles();
         }

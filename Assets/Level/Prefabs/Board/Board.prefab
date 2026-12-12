@@ -54,6 +54,10 @@ MonoBehaviour:
   piece_prefab: {fileID: 301750720144432844, guid: 50ef0e3e30d3e4440a23c970cb9c2a85, type: 3}
   arrow_prefab: {fileID: 6162994727836449448, guid: cd59ba6d2d6597a4291a55e29db1ec52, type: 3}
   arrow_container: {fileID: 4770522344929944994}
+  sound_piece_move: {fileID: 8300000, guid: d20da9065f9f038468d0bd773a301b70, type: 3}
+  volume_piece_move: 1
+  sound_piece_capture: {fileID: 8300000, guid: d87df7840c2fd0f4da033141bed3502e, type: 3}
+  volume_piece_capture: 1
 --- !u!1 &3446667470278248878
 GameObject:
   m_ObjectHideFlags: 0

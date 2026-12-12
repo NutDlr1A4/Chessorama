@@ -58,6 +58,7 @@ public class Piece : MonoBehaviour
 
     private bool moving = false;
     public bool IsMoving { get { return moving; } }
+    public bool IsCapturing { get { return target_piece != null; } }
     private float move_time_ms = 0.0f;
     private Vector3 start_pos;
     private Piece target_piece;
