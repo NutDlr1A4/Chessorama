@@ -228,7 +228,6 @@ public class Board : MonoBehaviour
     private void HighlightPawn() {
         /*
         Pawns are missing:
-        - Move two tiles on first move
         - En passant
         - Promotion
         */
@@ -239,7 +238,14 @@ public class Board : MonoBehaviour
         if (tile != null && tile.Piece != null) TryHighlightTile(tile);
 
         tile = TileAt(tile_pos + new Vector2Int(0, 1));
-        if (tile != null && tile.Piece == null) TryHighlightTile(tile);
+        if (tile != null && tile.Piece == null) {
+            // Highlight the tile
+            if (TryHighlightTile(tile)) {
+                // If it was succesfull, try to highlight the next tile if the piece hasn't moved yet
+                tile = TileAt(tile_pos + new Vector2Int(0, 2));
+                if (tile != null && tile.Piece == null && !selected_piece.HasMoved) TryHighlightTile(tile);
+            }
+        }
 
         tile = TileAt(tile_pos + new Vector2Int(-1, 1));
         if (tile != null && tile.Piece != null) TryHighlightTile(tile);

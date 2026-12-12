@@ -54,6 +54,8 @@ public class Piece : MonoBehaviour
 
     private bool initialized = false;
 
+    public bool HasMoved { get; private set; } = false;
+
     private bool moving = false;
     public bool IsMoving { get { return moving; } }
     private float move_time_ms = 0.0f;
@@ -94,6 +96,8 @@ public class Piece : MonoBehaviour
 
         move_time_ms = 0.0f;
         moving = true;
+
+        HasMoved = true;
     }
 #nullable disable
 
