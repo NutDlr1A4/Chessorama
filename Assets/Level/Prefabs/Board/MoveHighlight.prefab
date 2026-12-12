@@ -78,8 +78,8 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: -248073077
-  m_SortingLayer: 3
+  m_SortingLayerID: -751173497
+  m_SortingLayer: 1
   m_SortingOrder: 80
   m_MaskInteraction: 0
   m_Sprite: {fileID: -4906874276118090603, guid: b8686ce3b0d828043862f0db9c6065b1, type: 3}
@@ -107,4 +107,3 @@ MonoBehaviour:
   sprite_sheet_small: {fileID: 2800000, guid: b8686ce3b0d828043862f0db9c6065b1, type: 3}
   sprite_sheet_large: {fileID: 2800000, guid: fa890d8bb042c87409d749266d741d5d, type: 3}
   sprite_interval_ms: 1000
-  is_large: 0

@@ -15,6 +15,7 @@ MonoBehaviour:
   tile_animation_time_ms: 500
   tile_min_animation_delay_ms: 0
   tile_max_animation_delay_ms: 500
-  piece_animation_time_ms: 500
+  piece_animation_time_ms: 300
   piece_min_animation_delay_ms: 0
   piece_max_animation_delay_ms: 500
+  piece_move_time_ms: 150

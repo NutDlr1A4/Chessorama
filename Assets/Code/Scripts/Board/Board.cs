@@ -1,15 +1,16 @@
-using System.Collections;
 using UnityEngine;
-
 using Newtonsoft.Json.Linq;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
-using UnityEditor.Tilemaps;
-using System.ComponentModel.Design;
+using UnityEngine.Rendering;
+using Unity.VisualScripting;
 
 public class Board : MonoBehaviour
 {
     [SerializeField] private TextAsset initial_state_json;
+
+    [Header("Stats")]
+    [SerializeField]private int move_range;
 
     [Header("Chunks")]
     [SerializeField] private GameObject chunk_prefab;
@@ -53,6 +54,14 @@ public class Board : MonoBehaviour
         return new Vector2(transform.position.x, transform.position.y) + grid_pos;
     }
 
+    public Vector2Int GlobalTile2LocalTileGrid(Vector2Int grid_pos) {
+        return new Vector2Int(grid_pos.x % 8, grid_pos.y % 8);
+    }
+
+    public Vector2Int GlobalTile2ChunkGrid(Vector2Int grid_pos) {
+        return grid_pos / 8 - new Vector2Int(grid_pos.x < 0 ? 1 : 0, grid_pos.y < 0 ? 1 : 0);
+    }
+
     public Vector2Int GetHoveredChunkGrid() {
         return WorldPos2ChunkGrid(main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>()));
     }
@@ -70,6 +79,15 @@ public class Board : MonoBehaviour
         }
 
         return null;
+    }
+#nullable disable
+
+#nullable enable
+    public Tile? TileAt(Vector2Int tile_grid_pos) {
+        Chunk? chunk = ChunkAt(GlobalTile2ChunkGrid(tile_grid_pos));
+        if (chunk == null) return null;
+
+        return chunk.TileAt(GlobalTile2LocalTileGrid(tile_grid_pos));
     }
 #nullable disable
 
@@ -111,7 +129,7 @@ public class Board : MonoBehaviour
         GameObject piece_obj = Instantiate(piece_prefab, tile.Chunk.PieceContainer);
         piece_obj.SetActive(false);
 
-        piece_obj.transform.localPosition = new Vector3(tile.GridPos.x, tile.GridPos.y, 0);
+        piece_obj.transform.localPosition = new Vector3(tile.LocalGridPos.x, tile.LocalGridPos.y, 0);
 
         Piece piece = piece_obj.GetComponent<Piece>();
         piece.Initialize(type, color, do_spawn_delay);
@@ -168,9 +186,142 @@ public class Board : MonoBehaviour
         }
     }
 
+    private void ClearValidTiles() {
+        foreach (Tile tile in highlighted_tiles) {
+            tile.IsHighlighted = false;
+        }
+
+        highlighted_tiles.Clear();
+    }
+
+    private bool TryHighlightTile(Tile tile) {
+        if (tile == null) return false;
+        if (tile.Piece != null) {
+            if (tile.Piece.Color == PieceColor.WHITE) return false;
+            if (tile.Piece == selected_piece) return false;
+        }
+        
+        tile.IsHighlighted = true;
+        highlighted_tiles.Add(tile);
+
+        return true;
+    }
+
+    // Negative max steps means unlimited steps
+    private void HighlightTilesInDirection(Tile start_tile, Vector2Int step, int max_steps) {
+        Vector2Int cursor_pos = start_tile.GlobalGridPos;
+        int remaining_steps = max_steps;
+
+        while (remaining_steps > 0 || max_steps < 0) {
+            cursor_pos += step;
+            remaining_steps--;
+
+            Tile tile = TileAt(cursor_pos);
+            if (tile == null) return;
+
+            if (!TryHighlightTile(tile)) return;
+
+            if (tile.Piece != null) return;
+        }
+    }
+
+    private void HighlightPawn() {
+        /*
+        Pawns are missing:
+        - Move two tiles on first move
+        - En passant
+        - Promotion
+        */
+
+        Vector2Int tile_pos = selected_piece.Tile.GlobalGridPos ;
+
+        Tile tile = TileAt(tile_pos + new Vector2Int(1, 1));
+        if (tile != null && tile.Piece != null) TryHighlightTile(tile);
+
+        tile = TileAt(tile_pos + new Vector2Int(0, 1));
+        if (tile != null && tile.Piece == null) TryHighlightTile(tile);
+
+        tile = TileAt(tile_pos + new Vector2Int(-1, 1));
+        if (tile != null && tile.Piece != null) TryHighlightTile(tile);
+    }
+
+    private void HighlightKnight() {
+        Vector2Int tile_pos = selected_piece.Tile.GlobalGridPos;
+
+        // I know this isn't the official definition of the knights movement, but this gives the same result.
+        // See: https://en.wikipedia.org/wiki/Chess#Movement
+        TryHighlightTile(TileAt(tile_pos + new Vector2Int(1, 2)));
+        TryHighlightTile(TileAt(tile_pos + new Vector2Int(2, 1)));
+        TryHighlightTile(TileAt(tile_pos + new Vector2Int(2, -1)));
+        TryHighlightTile(TileAt(tile_pos + new Vector2Int(1, -2)));
+        TryHighlightTile(TileAt(tile_pos + new Vector2Int(-1, -2)));
+        TryHighlightTile(TileAt(tile_pos + new Vector2Int(-2, -1)));
+        TryHighlightTile(TileAt(tile_pos + new Vector2Int(-2, 1)));
+        TryHighlightTile(TileAt(tile_pos + new Vector2Int(-1, 2)));
+    }
+
+    private void HighlightRook(int max_steps) {
+        HighlightTilesInDirection(selected_piece.Tile, new Vector2Int(1, 0), max_steps);
+        HighlightTilesInDirection(selected_piece.Tile, new Vector2Int(-1, 0), max_steps);
+        HighlightTilesInDirection(selected_piece.Tile, new Vector2Int(0, 1), max_steps);
+        HighlightTilesInDirection(selected_piece.Tile, new Vector2Int(0, -1), max_steps);
+    }
+
+    private void HighlightBishop(int max_steps)
+    {
+        HighlightTilesInDirection(selected_piece.Tile, new Vector2Int(1, 1), max_steps);
+        HighlightTilesInDirection(selected_piece.Tile, new Vector2Int(1, -1), max_steps);
+        HighlightTilesInDirection(selected_piece.Tile, new Vector2Int(-1, -1), max_steps);
+        HighlightTilesInDirection(selected_piece.Tile, new Vector2Int(-1, 1), max_steps);
+    }
+
+    private void CalculateValidTiles() {
+        switch (selected_piece.Type)
+        {
+            case PieceType.BISHOP:
+                HighlightBishop(move_range);
+                break;
+            case PieceType.ROOK:
+                HighlightRook(move_range);
+                break;
+            case PieceType.QUEEN:
+                HighlightRook(move_range);
+                HighlightBishop(move_range);
+                break;
+            case PieceType.KING:
+                HighlightRook(1);
+                HighlightBishop(1);
+                break;
+            case PieceType.PAWN:
+                HighlightPawn();
+                break;
+            case PieceType.KNIGHT:
+                HighlightKnight();
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void SelectPiece(Piece piece) {
+        DeselectSelectedPiece();
+        selected_piece = piece;
+        selected_piece.Tile.IsSelected = true;
+        CalculateValidTiles();
+    }
+
+    private void DeselectSelectedPiece() {
+        if (selected_piece != null)
+        {
+            selected_piece.Tile.IsSelected = false;
+            selected_piece = null;
+        }
+        ClearValidTiles();
+    }
+
     private void SelectedPieceMoveFinished() {
         selected_piece.MoveFinished -= SelectedPieceMoveFinished;
-        selected_piece = null;
+        DeselectSelectedPiece();
     }
 
 #nullable enable
@@ -180,36 +331,53 @@ public class Board : MonoBehaviour
         Vector2 mouse_pos = main_camera.ScreenToWorldPoint(controls.Player.Point.ReadValue<Vector2>());
 
         Chunk? chunk = ChunkAt(WorldPos2ChunkGrid(mouse_pos));
-        if (chunk == null) return;
+        if (chunk == null)
+        {
+            DeselectSelectedPiece();
+            return;
+        }
 
         Tile? tile = chunk.TileAt(chunk.WorldPos2LocalTileGrid(mouse_pos));
-        if (tile == null) return;
-
-        if (selected_piece == null) {
-            if (tile.Piece == null) return;
-
-            selected_piece = tile.Piece;
-            selected_piece.Tile.IsSelected = true;
+        if (tile == null)
+        {
+            DeselectSelectedPiece();
+            return;
         }
+
+        // Piece is not selected
+        if (selected_piece == null) {
+            // There is a piece, and it's your color
+            if (tile.Piece != null && tile.Piece.Color == PieceColor.WHITE) {
+                SelectPiece(tile.Piece);
+                return;
+            }
+        }
+        // Piece is selected
         else {
+            // Clicked yourself
             if (selected_piece == tile.Piece) {
-                // Clicked yourself
-                selected_piece.Tile.IsSelected = false;
-                selected_piece = null;
+                DeselectSelectedPiece();
                 return;
             }
 
-            if (tile.Piece != null) {
-                // Tile has a piece!
-                if (selected_piece.Color == tile.Piece.Color) {
-                    // ... but it's on your own team
-                    Debug.Log("Can't capture own pieces!");
-                    return;
-                }
+            // Clicked another piece
+            if (tile.Piece != null && selected_piece.Color == tile.Piece.Color)
+            {
+                DeselectSelectedPiece();
+                SelectPiece(tile.Piece);
+                return;
+            }
+
+            // Now we try to move, exit if the tile is not valid
+            if (!highlighted_tiles.Contains(tile))
+            {
+                return;
             }
 
             selected_piece.MoveFinished += SelectedPieceMoveFinished;
             selected_piece.MoveToTile(tile);
+
+            ClearValidTiles();
         }
     }
 #nullable disable

@@ -27,6 +27,7 @@ public class Tile : MonoBehaviour
         set
         {
             is_highlighted = value;
+            move_highlight.IsLarge = Piece != null;
             move_highlight.gameObject.SetActive(is_highlighted);
             UpdateColors();
         }
@@ -55,7 +56,8 @@ public class Tile : MonoBehaviour
 
     public Chunk Chunk { get; set; }
 
-    public Vector2Int GridPos { get; set; }
+    public Vector2Int LocalGridPos { get; set; }
+    public Vector2Int GlobalGridPos { get { return Chunk.ChunkGridPos * 8 + LocalGridPos; } }
 
     private float current_alpha;
 
@@ -81,12 +83,12 @@ public class Tile : MonoBehaviour
         cam_controller.FarViewChanged += UpdateColors;
 
         Chunk = chunk;
-        GridPos = grid_pos;
+        LocalGridPos = grid_pos;
 
-        int index = GridPos.y * 8 + GridPos.x;
+        int index = LocalGridPos.y * 8 + LocalGridPos.x;
         chunk.TileList[index] = this;
 
-        is_white = (GridPos.x + GridPos.y) % 2 == 0;
+        is_white = (LocalGridPos.x + LocalGridPos.y) % 2 == 0;
 
         spawn_delay_time_ms = do_spawn_delay ? Random.Range(animation_settings.tile_min_animation_delay_ms, animation_settings.tile_max_animation_delay_ms) : 0.0f;
 

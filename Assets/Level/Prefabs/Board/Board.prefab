@@ -47,18 +47,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Board
   initial_state_json: {fileID: 0}
+  move_range: 8
   chunk_prefab: {fileID: 6744843525431495433, guid: 509aa55f6a638f943b1a0a03647462f8, type: 3}
   chunk_container: {fileID: 2533071234918719603}
-  tile_white_color: {r: 0.9294118, g: 0.83921576, b: 0.6901961, a: 1}
-  tile_black_color: {r: 0.72156864, g: 0.5294118, b: 0.38431376, a: 1}
   tile_prefab: {fileID: 777830985272747447, guid: 3aadce69cb0138e40bd6b26af8670dea, type: 3}
-  tile_animation_time_ms: 500
-  tile_min_animation_delay_ms: 0
-  tile_max_animation_delay_ms: 500
   piece_prefab: {fileID: 301750720144432844, guid: 50ef0e3e30d3e4440a23c970cb9c2a85, type: 3}
-  piece_animation_time_ms: 400
-  piece_min_animation_delay_ms: 200
-  piece_max_animation_delay_ms: 500
   arrow_prefab: {fileID: 6162994727836449448, guid: cd59ba6d2d6597a4291a55e29db1ec52, type: 3}
   arrow_container: {fileID: 4770522344929944994}
 --- !u!1 &3446667470278248878

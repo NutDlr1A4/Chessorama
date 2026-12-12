@@ -19,9 +19,9 @@ public class MoveHighlight : MonoBehaviour
         }
     }
 
-    private SpriteRenderer sprite_renderer;
-
     private void UpdateSprite() {
+        SpriteRenderer sprite_renderer = GetComponent<SpriteRenderer>();
+
         Rect sprite_rect = new(index * 32, 0, 32, 32);
         sprite_renderer.sprite = Sprite.Create(is_large ? sprite_sheet_large : sprite_sheet_small, sprite_rect, new Vector2(0.5f, 0.5f), 32f);
     }
@@ -29,11 +29,12 @@ public class MoveHighlight : MonoBehaviour
     private void OnEnable()
     {
         timer = Random.Range(0.0f, sprite_interval_ms);
+        UpdateSprite();
     }
 
     void Start()
     {
-        sprite_renderer = GetComponent<SpriteRenderer>();
+        
     }
 
     void Update()
