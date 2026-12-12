@@ -95,6 +95,8 @@ public class Piece : MonoBehaviour
         target_piece = tile.Piece; // Store previous piece for later
         tile.Piece = this; // Link piece for new tile
 
+        gameObject.transform.SetParent(tile.Chunk.PieceContainer);
+
         move_time_ms = 0.0f;
         moving = true;
 
