@@ -65,7 +65,6 @@ public class CameraController : MonoBehaviour
 
         Vector2 mouse_before_zoom = MouseWorldPoint();
 
-        //cam.orthographicSize -= scroll * zoom_speed;
         cam.orthographicSize *= Mathf.Pow(1.15f, -scroll);
         cam.orthographicSize = Mathf.Clamp(
             cam.orthographicSize,

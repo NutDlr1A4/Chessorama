@@ -221,7 +221,6 @@ public class Piece : MonoBehaviour
         
     }
 
-    // Update is called once per frame
     void Update()
     {
         if (!animation_done) {

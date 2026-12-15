@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 public class PiecePositionInfo {
     public PieceType type;
@@ -17,10 +15,6 @@ public class CastleAvailabilityInformation {
     public bool black_kingside = false;
     public bool black_queenside = false;
 }
-
-/*
-Extended FEN:
-*/
 
 public class FEN_Extended
 {
@@ -40,7 +34,7 @@ public class FEN_Extended
     public FEN_Extended(string fen_string) {
         string[] fields = fen_string.Split(' ');
 
-        if (fields.Length != 6) throw new ArgumentException("Too many fields in Extended FEN string");
+        if (fields.Length != 6) throw new ArgumentException("Incorrect number of fields in Extended FEN string. Expected 6, got " + fields.Length);
 
         ParsePiecePlacement(fields[0]);
         ParseActiveColor(fields[1]);
@@ -50,8 +44,6 @@ public class FEN_Extended
     }
 
     private void AddPieceToList(char character, Vector2Int position) {
-        //Debug.Log("Adding piece " + character + ", pos: " + position.ToString());
-
         PiecePositionInfo piece_info = new();
 
         piece_info.grid_pos = position;
