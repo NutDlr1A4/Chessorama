@@ -1,0 +1,40 @@
+{
+  "version": "1.0.1",
+  "castling": {
+    "white": {
+      "kingside": true,
+      "queenside": true
+    },
+    "black": {
+      "kingside": true,
+      "queenside": true
+    }
+  },
+  "en_passant_grid": null,
+  "chunk_data": [
+    {
+      "chunk": {
+        "x": 0,
+        "y": 0
+      },
+      "data": [
+        {
+          "grid": 0,
+          "tile": { "type": 1 }
+        },
+        {
+          "grid": 7,
+          "tile": { "type": 1 }
+        },
+        {
+          "grid": 56,
+          "tile": { "type": 1 }
+        },
+        {
+          "grid": 63,
+          "tile": { "type": 1 }
+        }
+      ]
+    }
+  ]
+}
